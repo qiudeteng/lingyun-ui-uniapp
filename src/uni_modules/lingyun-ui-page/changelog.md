@@ -1,3 +1,7 @@
+## 1.1.23 (2026-12-03)
+- `lingyun-purchase-order-detail`：商品清单改用 `lingyun-fold-list`（`plain`）。超过缩略图上限后收起，点商品行仍抛出原来的点击。
+- `lingyun-purchase-order-list`：分栏全宽列表的 12px 间隔改为分组底色，白底上也能看出行距。
+- 平台兼容声明补充支付宝，当前标记为不支持。依赖的 `lingyun-ui` 更新到 1.0.88。
 ## 1.1.22 (2026-12-03)
 - `lingyun-purchase-order-list`：分栏全宽列表每行上方和列表底部间距改为 12px。
 ## 1.1.21 (2026-12-03)
