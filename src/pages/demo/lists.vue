@@ -131,8 +131,21 @@
       <lingyun-list
         header="多行副标题"
         header-type="nested"
-        footer="note 传字符串数组，一行一条"
+        footer="note 传字符串数组，一行一条。有图时左侧为 42×42，没有图时只排文字"
       >
+        <lingyun-list-item
+          title="订单备注"
+          :note="['加急配送', '不要葱']"
+          thumb="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=120&h=120&fit=crop&q=80"
+          accessory="disclosure"
+          @click="tap('订单备注')"
+        />
+        <lingyun-list-item
+          title="配送说明"
+          :note="['工作日 9:00–18:00', '放前台即可', '到了打电话']"
+          thumb="https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=120&h=120&fit=crop&q=80"
+          detail="详情"
+        />
         <lingyun-list-item
           title="订单备注"
           :note="['加急配送', '不要葱']"
