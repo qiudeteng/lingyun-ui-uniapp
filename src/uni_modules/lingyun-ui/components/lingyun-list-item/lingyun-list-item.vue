@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, inject, onMounted, ref, useSlots, watch } from 'vue'
+import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
 import type { PropType } from 'vue'
 import { useLingyunTheme } from '../../utils/theme'
 
@@ -120,10 +120,16 @@ type SwipeSurface = {
   hideDividerFromPrev?: boolean
 }
 
+type ListItemEdge = {
+  setEdge: (edge: { first: boolean; last: boolean; round: boolean }) => void
+}
+
 type ListHost = {
   $options?: { name?: string }
   $parent?: ListHost | null
   firstChildAppend?: boolean
+  registerListItem?: (item: ListItemEdge) => void
+  unregisterListItem?: (item: ListItemEdge) => void
 }
 
 type SwitchChangeEvent = { detail?: { value?: unknown } }
@@ -190,6 +196,8 @@ const instance = getCurrentInstance()
 const slots = useSlots()
 
 const isFirstChild = ref(false)
+const isLastChild = ref(false)
+const roundEdge = ref(false)
 const sliderDragging = ref(false)
 const innerSliderValue = ref(50)
 const listBound = ref(false)
@@ -317,6 +325,8 @@ const rootClass = computed(() => {
     hasNote.value ? 'lingyun-list-item--tall' : '',
     showLeading.value ? 'lingyun-list-item--leading' : '',
     showLeading.value && resolvedThumbSize.value === 'lg' ? 'lingyun-list-item--leading-lg' : '',
+    roundEdge.value && isFirstChild.value ? 'lingyun-list-item--edge-first' : '',
+    roundEdge.value && isLastChild.value ? 'lingyun-list-item--edge-last' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -339,6 +349,21 @@ const switchColor = computed(() => {
  * 对齐 uni-list getForm：不 inject 列表实例，父级数据变化不会带动每一行更新。
  */
 function getList(): ListHost | null {
+  /*
+   * uni-app 的 $parent 是另一层代理，读不到挂在列表实例上的方法。
+   * 先走内部父链；有的端父链会断，再用 $parent 兜底。
+   */
+  type InternalNode = {
+    type?: { name?: string; __name?: string }
+    proxy?: ListHost | null
+    parent?: InternalNode | null
+  }
+  let current = (instance?.parent as unknown as InternalNode | null) ?? null
+  while (current) {
+    const name = current.type?.name || current.type?.__name
+    if (name === 'LingyunList' && current.proxy) return current.proxy
+    current = current.parent || null
+  }
   let parent = (instance?.proxy?.$parent as unknown as ListHost | null) ?? null
   while (parent) {
     if (parent.$options && parent.$options.name === 'LingyunList') return parent
@@ -355,6 +380,21 @@ function markFirstChild(): void {
     list.firstChildAppend = true
     isFirstChild.value = true
   }
+}
+
+const edgeHandle: ListItemEdge = {
+  setEdge(edge) {
+    isFirstChild.value = edge.first
+    isLastChild.value = edge.last
+    roundEdge.value = edge.round
+  },
+}
+
+function bindListEdges(): void {
+  const list = getList()
+  if (!list?.registerListItem) return
+  list.registerListItem(edgeHandle)
+  listBound.value = true
 }
 
 function onClick(): void {
@@ -409,12 +449,17 @@ watch(
 markFirstChild()
 
 onMounted(() => {
+  bindListEdges()
   if (listBound.value) return
   markFirstChild()
   if (!listBound.value) {
     /* 独立使用：无父级列表时不画顶部分割线 */
     isFirstChild.value = true
   }
+})
+
+onBeforeUnmount(() => {
+  getList()?.unregisterListItem?.(edgeHandle)
 })
 </script>
 
@@ -436,6 +481,20 @@ $ly-row-pad-x: 16px;
   &--hover {
     background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
     transition: background-color 0s;
+  }
+
+  /*
+   * 分组卡片的 26px 圆角在外层。微信 overflow 裁不到子组件，
+   * 首尾行按压灰底会从圆角里戳出直角。圆角画在行自己身上，灰底跟着裁。
+   */
+  &--edge-first {
+    border-top-left-radius: 26px;
+    border-top-right-radius: 26px;
+  }
+
+  &--edge-last {
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
   }
 
   &--disabled {

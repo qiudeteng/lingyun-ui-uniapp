@@ -146,9 +146,46 @@ const injectedSectionMark = inject<{
 } | null>('lingyunSectionMark', null)
 let injectedMarkEmbeddedList: ((active: boolean) => void) | null = null
 
+type ListItemEdge = {
+  setEdge: (edge: { first: boolean; last: boolean; round: boolean }) => void
+}
+
+const itemEdges: ListItemEdge[] = []
+
+function syncItemEdges(): void {
+  const round = !props.plain && !sectionPaintsCard.value
+  const last = itemEdges.length - 1
+  itemEdges.forEach((item, index) => {
+    item.setEdge({ first: index === 0, last: index === last, round })
+  })
+}
+
+function registerListItem(item: ListItemEdge): void {
+  if (itemEdges.includes(item)) {
+    syncItemEdges()
+    return
+  }
+  itemEdges.push(item)
+  syncItemEdges()
+}
+
+function unregisterListItem(item: ListItemEdge): void {
+  const index = itemEdges.indexOf(item)
+  if (index < 0) return
+  itemEdges.splice(index, 1)
+  syncItemEdges()
+}
+
 if (instance && instance.proxy) {
   // firstChildAppend 非响应式：行组件通过 $parent 只写一次
-  ;(instance.proxy as unknown as { firstChildAppend: boolean }).firstChildAppend = false
+  const proxy = instance.proxy as unknown as {
+    firstChildAppend: boolean
+    registerListItem: (item: ListItemEdge) => void
+    unregisterListItem: (item: ListItemEdge) => void
+  }
+  proxy.firstChildAppend = false
+  proxy.registerListItem = registerListItem
+  proxy.unregisterListItem = unregisterListItem
 }
 
 if (injectedSectionMark) {
