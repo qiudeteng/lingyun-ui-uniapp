@@ -1,7 +1,10 @@
 <template>
 <view
   class="lingyun-purchase-order-list"
-  :class="{ 'lingyun-purchase-order-list--full': full }"
+  :class="{
+    'lingyun-purchase-order-list--full': full,
+    'lingyun-purchase-order-list--blank': loading || !displayOrders.length,
+  }"
 >
   <view class="lingyun-purchase-order-list__body">
     <scroll-view
@@ -462,6 +465,16 @@ onMounted(() => {
  */
 .lingyun-purchase-order-list--full {
   background-color: transparent;
+}
+
+/* 加载中、无数据时铺分组灰。否则透明面板会露出白色列底，空状态和转圈都像坐在白底上 */
+.lingyun-purchase-order-list--blank,
+.lingyun-purchase-order-list--full.lingyun-purchase-order-list--blank {
+  background-color: var(--lingyun-bg-grouped-primary, #{$lingyun-bg-grouped-primary});
+}
+
+.lingyun-purchase-order-list--blank .lingyun-purchase-order-list__scroll {
+  background-color: var(--lingyun-bg-grouped-primary, #{$lingyun-bg-grouped-primary});
 }
 
 .lingyun-purchase-order-list__top-space {
