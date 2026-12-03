@@ -52,7 +52,7 @@
     </view>
 
     <view
-      v-if="canFold"
+      v-if="canExpand"
       class="lingyun-fold-list__toggle"
       hover-class="lingyun-fold-list__toggle--hover"
       @click="onToggle"
@@ -89,6 +89,8 @@
       currency?: string
       /** 超过这么多条时收起，收起态只露出这么多张缩略图 */
       collapseAfter?: number
+      /** 能否点「查看详情」展开。关掉后只按 collapseAfter 收起，没有展开按钮 */
+      expandable?: boolean
       /** 展开文案 */
       expandText?: string
       /** 收起文案 */
@@ -106,6 +108,7 @@
       quantityField: 'quantity',
       currency: '¥',
       collapseAfter: 3,
+      expandable: true,
       expandText: '查看详情',
       collapseText: '收起详情',
     },
@@ -203,13 +206,18 @@
   })
 
   const canFold = computed(() => rows.value.length > limit.value)
-  const open = computed(() => (canFold.value ? innerOpen.value : true))
-  const folded = computed(() => canFold.value && !innerOpen.value)
+  const canExpand = computed(() => props.expandable && canFold.value)
+  const open = computed(() => {
+    if (!canFold.value) return true
+    if (!props.expandable) return false
+    return innerOpen.value
+  })
+  const folded = computed(() => canFold.value && !open.value)
   const previewRows = computed(() => rows.value.slice(0, limit.value))
   const overflow = computed(() => Math.max(0, rows.value.length - previewRows.value.length))
 
   function onToggle(): void {
-    if (!canFold.value) return
+    if (!canExpand.value) return
     const next = !innerOpen.value
     innerOpen.value = next
     emit('update:expanded', next)

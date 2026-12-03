@@ -500,12 +500,15 @@ onMounted(() => {
 /* full：占满所在栏宽度，不留左右留白，卡片收成列表行（对齐 lingyun-list plain） */
 .lingyun-purchase-order-list__content--full {
   max-width: none;
+  padding-top: 0;
   padding-left: 0;
   padding-right: 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
 
 .lingyun-purchase-order-list__content--full .lingyun-purchase-order-list__card {
   position: relative;
+  margin-top: 12px;
   margin-bottom: 0;
   border-radius: 0;
 }

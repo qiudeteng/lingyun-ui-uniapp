@@ -1,6 +1,6 @@
 # lingyun-fold-list
 
-传入列表数据的可折叠明细。超过 `collapseAfter`（默认 3）条时收成缩略图，点「查看详情」展开，再点「收起详情」收回。不超过这个数时直接展开，没有按钮。
+传入列表数据的可折叠明细。超过 `collapseAfter`（默认 3）条时收成缩略图。`expandable` 为 true 时可以点「查看详情」展开，再点「收起详情」收回。设为 false 时只按条数折叠，没有按钮，不能点开。不超过这个数时直接展开。
 
 标题、图标、副标题用字段名映射，不要求数据长成固定结构。副标题是字符串时显示一行；是数组时一项一行。字符串里的换行也会拆开。
 
@@ -34,7 +34,8 @@
 | `originalPriceField` | 原价。有值时划线跟在现价后 | `originalPrice` |
 | `quantityField` | 数量。有值时右侧显示 `×n` | `quantity` |
 | `currency` | 价格前缀 | `¥` |
-| `collapseAfter` | 超过这个条数就收起，收起态只露这么多张图 | `3` |
+| `collapseAfter` | 超过这个条数就收起，收起态只露这么多张图。传 `1` 就是超过一行就折叠 | `3` |
+| `expandable` | 能否点开详情。`false` 时只折叠，不显示「查看详情」 | `true` |
 | `expandText` | 展开按钮文案 | `查看详情` |
 | `collapseText` | 收起按钮文案 | `收起详情` |
 | `expanded` | 受控展开，配合 `v-model:expanded` | — |

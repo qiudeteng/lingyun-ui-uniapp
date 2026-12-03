@@ -23,6 +23,21 @@
         <lingyun-section title="不超过 3 条" hint="始终展开，没有收起按钮" />
         <lingyun-fold-list :items="shortList" />
       </view>
+
+      <view class="sample">
+        <lingyun-section title="只折叠" hint="collapse-after 决定收起条数。expandable 关掉后不能点开" />
+        <lingyun-fold-list
+          :items="cakes"
+          :collapse-after="1"
+          :expandable="false"
+          title-field="name"
+          icon-field="cover"
+          subtitle-field="spec"
+          price-field="salePrice"
+          original-price-field="listPrice"
+          quantity-field="count"
+        />
+      </view>
     </view>
   </lingyun-app-page>
 </template>

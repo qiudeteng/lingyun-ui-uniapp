@@ -1,3 +1,5 @@
+## 1.1.22 (2026-12-03)
+- `lingyun-purchase-order-list`：分栏全宽列表每行上方和列表底部间距改为 12px。
 ## 1.1.21 (2026-12-03)
 - `lingyun-order-goods`：透传 `subtitlePicker`、`segments`、`segmentValue`、`segmentControl` 到顶栏。
 - 商品图、店铺 logo、购物车图和规格图改用 `lingyun-image`，圆角 26。详情轮播只圆上角。

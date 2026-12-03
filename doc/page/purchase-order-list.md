@@ -169,7 +169,7 @@ interface LingyunPurchaseOrderListOrder {
 | 面板属性 / 事件 | 说明 |
 | --- | --- |
 | `topSpace` | 顶部占位高度 px（浮层 toolbar 的高度）；0 用页面壳的 `--lingyun-app-page-bar` |
-| `full` | full 宽度模式：内容区不留左右留白、卡片通宽直角（上下间距保留；对齐 `lingyun-section` 的 full，用于分栏左栏这类窄栏） |
+| `full` | full 宽度模式：内容区不留左右留白、卡片通宽直角。每行上间距 12px，列表底部 12px。用于分栏左栏这类窄栏 |
 | `selectedKey` | 分栏选中项 key（`order.key \|\| order.number`）；空串不显示选中态，选中卡片用页面底色（`--lingyun-bg-grouped-primary`）填充，对齐列表与详情 demo |
 | `scroll` | `scrollTop`，供宿主驱动工具栏玻璃进度 |
 
