@@ -88,8 +88,8 @@
           <scroll-view
             v-else
             class="lingyun-sheets__body"
-            scroll-y
-            :show-scrollbar="false"
+            :scroll-y="bodyScrollable"
+            :show-scrollbar="bodyScrollable"
           >
             <view class="lingyun-sheets__body-inner" :style="bodyInnerStyle">
               <slot />
@@ -189,8 +189,8 @@
           <scroll-view
             v-else
             class="lingyun-sheets__body"
-            scroll-y
-            :show-scrollbar="false"
+            :scroll-y="bodyScrollable"
+            :show-scrollbar="bodyScrollable"
           >
             <view class="lingyun-sheets__body-inner" :style="bodyInnerStyle">
               <slot />
@@ -207,7 +207,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
 import { inject, type PropType } from 'vue'
 import { useLingyunTheme } from '../../utils/theme'
 import { syncLingyunMpOverlayHold } from '../../utils/mp-overlay-gate'
@@ -224,7 +224,8 @@ import {
  * @see https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/symbols?g=Sheets%252FDark%252FiPhone
  * @see design/SHEETS.md
  *
- * 第一档：medium / large 固定高度；Grabber 区下滑关闭；点遮罩关闭；无跟手换档。
+ * 第一档：large 固定高度。手机 medium 按内容收缩；内容超过屏幕 60% 时改为 large。
+ * Grabber 区下滑关闭；点遮罩关闭；无跟手换档。
  * 暗黑：根挂 theme-*（小程序 styleIsolation）。
  */
 const LEAVE_MS = 250
@@ -236,8 +237,10 @@ const INSET_MEDIUM = 8
 const RADIUS_MEDIUM = 34
 /** Sketch · Large Detent：贴边贴底，顶角 38、底角 0 */
 const RADIUS_LARGE = 38
-/** Sketch · Medium 面板 451 / 画板 874 */
+/** Sketch · Medium 面板 451 / 画板 874。只在还没量到内容时使用 */
 const MEDIUM_RATIO = 0.516
+/** 内容高度超过屏幕这个比例时，medium 改为 large */
+const MEDIUM_EXPAND_RATIO = 0.6
 /** large 顶留白下限（状态栏测量失败时；Sketch 402×874 画板为 62） */
 const LARGE_TOP_GAP_MIN = 44
 /*
@@ -331,6 +334,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:show', 'update:modelValue', 'close', 'update:detent', 'trailing'])
 
+const instance = getCurrentInstance()
+
 const appPageScrollLock = inject(LINGYUN_APP_PAGE_SCROLL_LOCK, null)
 
 const slots = useSlots()
@@ -358,6 +363,13 @@ const _prevBodyOverflow = ref('')
 const _prevBodyOverscroll = ref('')
 const _prevHtmlOverscroll = ref('')
 const _lingyunMpOverlayHold = ref(false)
+/** 手机 medium：顶栏 + 内容 + 底栏的实测高度。0 表示还没量到，先用默认高度 */
+const mediumFitPx = ref(0)
+/** 内容区实测高度，用来和屏幕 60% 比较 */
+const mediumContentPx = ref(0)
+const mediumFitTimer = ref<ReturnType<typeof setTimeout> | null>(null)
+/** 丢掉过期的测量。连续开关时，上一次的回调不能再改高度 */
+let mediumFitGen = 0
 
 const visible = computed((): boolean => {
   if (props.show !== undefined && props.show !== null) return !!props.show
@@ -396,6 +408,16 @@ const reduceMotion = computed((): boolean => {
 
 const isLarge = computed((): boolean => detentKey.value === 'large')
 
+/** 半高内容超过屏幕 60% 时，按 large 来画（贴边、定高、内部滚动） */
+const expandedLarge = computed((): boolean => {
+  if (isLarge.value || isRegular.value) return false
+  const content = Number(mediumContentPx.value) || 0
+  const h = Math.max(320, Number(windowHeight.value) || 667)
+  return content > h * MEDIUM_EXPAND_RATIO
+})
+
+const useLargeLayout = computed((): boolean => isLarge.value || expandedLarge.value)
+
 /** 宽屏（iPad / 桌面 H5）：走 Sketch iPad 居中卡片，档位不再影响形态 */
 const isRegular = computed((): boolean =>
   (Number(windowWidth.value) || 375) >= REGULAR_MIN_WIDTH,
@@ -419,21 +441,35 @@ const regularHeightPx = computed((): number => {
   return Math.max(240, Math.min(base, limit))
 })
 
+/** large 面板高：视口减去顶栏留白 */
+function largeHeightPx(windowH: number): number {
+  const gap = Math.max(LARGE_TOP_GAP_MIN, Number(largeTopGap.value) || LARGE_TOP_GAP_MIN)
+  return Math.max(280, Math.round(windowH - gap))
+}
+
 const panelHeightPx = computed((): number => {
   const h = Math.max(320, Number(windowHeight.value) || 667)
   if (isRegular.value) {
     return regularHeightPx.value
   }
-  if (isLarge.value) {
-    const gap = Math.max(LARGE_TOP_GAP_MIN, Number(largeTopGap.value) || LARGE_TOP_GAP_MIN)
-    return Math.max(280, Math.round(h - gap))
+  if (useLargeLayout.value) {
+    return largeHeightPx(h)
   }
-  return Math.round(h * MEDIUM_RATIO)
+  const floor = Math.round(h * MEDIUM_RATIO)
+  const natural = Number(mediumFitPx.value) || 0
+  if (natural <= 0) return floor
+  return Math.round(natural)
+})
+
+/** 半高且内容没超过屏幕 60% 时不滚动；变成 large 之后才滚动 */
+const bodyScrollable = computed((): boolean => {
+  if (props.contentFill) return false
+  return isRegular.value || useLargeLayout.value
 })
 
 /** 宽屏水平居中留白；窄屏 medium 内缩 8、large 贴边（Sketch 8 / 0） */
 const sideInsetPx = computed((): number => {
-  if (!isRegular.value) return isLarge.value ? 0 : INSET_MEDIUM
+  if (!isRegular.value) return useLargeLayout.value ? 0 : INSET_MEDIUM
   const w = Math.max(320, Number(windowWidth.value) || 375)
   const panel = regularWidthPx.value
   return Math.round((w - panel) / 2)
@@ -441,14 +477,14 @@ const sideInsetPx = computed((): number => {
 
 /** 宽屏垂直居中；窄屏见 sideInsetPx */
 const bottomInsetPx = computed((): number => {
-  if (!isRegular.value) return isLarge.value ? 0 : INSET_MEDIUM
+  if (!isRegular.value) return useLargeLayout.value ? 0 : INSET_MEDIUM
   const h = Math.max(320, Number(windowHeight.value) || 667)
   return Math.round((h - panelHeightPx.value) / 2)
 })
 
 const panelRadiusPx = computed((): number => {
   if (isRegular.value) return RADIUS_REGULAR
-  return isLarge.value ? RADIUS_LARGE : RADIUS_MEDIUM
+  return useLargeLayout.value ? RADIUS_LARGE : RADIUS_MEDIUM
 })
 
 /** iPad 卡片不可换档，不出 Grabber；头图模式顶栏浮在图片上，也不出 Grabber */
@@ -463,7 +499,7 @@ const rootClass = computed((): string => {
   }
   return [
     themeClass,
-    `lingyun-sheets--${detentKey.value}`,
+    `lingyun-sheets--${useLargeLayout.value ? 'large' : 'medium'}`,
     props.bleedTop ? 'lingyun-sheets--bleed-top' : '',
     phase.value ? `lingyun-sheets--${phase.value}` : '',
     reduceMotion.value ? 'lingyun-sheets--reduce-motion' : '',
@@ -482,8 +518,9 @@ const rootStyle = computed((): Record<string, number> => {
 const panelClass = computed((): Record<string, boolean> => {
   return {
     'lingyun-sheets__panel--regular': isRegular.value,
-    'lingyun-sheets__panel--large': !isRegular.value && isLarge.value,
-    'lingyun-sheets__panel--medium': !isRegular.value && !isLarge.value,
+    'lingyun-sheets__panel--large': !isRegular.value && useLargeLayout.value,
+    'lingyun-sheets__panel--medium': !isRegular.value && !useLargeLayout.value,
+    'lingyun-sheets__panel--adapt': !isRegular.value && !isLarge.value && !props.contentFill,
     'lingyun-sheets__panel--nudge': rejectNudge.value && !reduceMotion.value,
   }
 })
@@ -496,7 +533,7 @@ const hasFooter = computed((): boolean => !!(slots && slots.footer))
 const panelStyle = computed((): Record<string, string> => {
   const radius = panelRadiusPx.value
   // large 贴边贴底：只圆顶角；medium / iPad 卡片四角同值
-  const bottomRadius = !isRegular.value && isLarge.value ? 0 : radius
+  const bottomRadius = !isRegular.value && useLargeLayout.value ? 0 : radius
   const style: Record<string, string> = {
     height: `${panelHeightPx.value}px`,
     left: `${sideInsetPx.value}px`,
@@ -534,6 +571,81 @@ const footerStyle = computed((): Record<string, string> => {
     paddingBottom: `${bottom}px`,
   }
 })
+
+function boxHeight(node: unknown): number {
+  if (!node || typeof node !== 'object') return 0
+  const height = Number((node as { height?: number }).height)
+  return Number.isFinite(height) && height > 0 ? height : 0
+}
+
+function scrollContentHeight(node: unknown): number {
+  if (!node || typeof node !== 'object') return 0
+  const height = Number((node as { scrollHeight?: number }).scrollHeight)
+  return Number.isFinite(height) && height > 0 ? height : 0
+}
+
+/** 手机 medium 才按内容增高。宽屏走居中卡片，large / contentFill 保持原来的高度 */
+function shouldFitMedium(): boolean {
+  return visible.value && mounted.value && !isLarge.value && !isRegular.value && !props.contentFill
+}
+
+function resetMediumFit(): void {
+  mediumFitGen += 1
+  mediumFitPx.value = 0
+  mediumContentPx.value = 0
+}
+
+function measureMediumFit(): void {
+  if (!shouldFitMedium()) return
+  const proxy = instance?.proxy
+  if (!proxy || typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function') return
+  const gen = mediumFitGen
+  try {
+    const query = uni.createSelectorQuery().in(proxy as never)
+    query.select('.lingyun-sheets__chrome').boundingClientRect()
+    query.select('.lingyun-sheets__body').boundingClientRect()
+    query.select('.lingyun-sheets__body').scrollOffset()
+    query.select('.lingyun-sheets__body-inner').boundingClientRect()
+    query.select('.lingyun-sheets__footer').boundingClientRect()
+    query.exec((res) => {
+      if (gen !== mediumFitGen || !shouldFitMedium()) return
+      const list = Array.isArray(res) ? res : []
+      const chrome = boxHeight(list[0])
+      const viewport = boxHeight(list[1])
+      const scrolled = scrollContentHeight(list[2])
+      const inner = boxHeight(list[3])
+      const footer = boxHeight(list[4])
+      // 内容比滚动区矮时，scrollHeight 会等于滚动区，不能拿来当内容高
+      const content = inner > 0 ? inner : scrolled
+      if (chrome <= 0 || content <= 0 || viewport <= 0) return
+      const expectedBody = panelHeightPx.value - chrome - footer
+      // 滚动区还没排到面板里（开关动画中常见），这次测量丢掉
+      if (expectedBody <= 0 || viewport < expectedBody - 24) return
+      // 内容被滚动区撑满，量到的是面板而不是内容
+      const stretched = Math.abs(content - viewport) <= 2 && scrolled <= viewport + 2
+      if (stretched) return
+      const realContent = scrolled > viewport + 2 ? Math.max(content, scrolled) : content
+      const next = Math.round(chrome + realContent + footer)
+      const roundedContent = Math.round(realContent)
+      if (Math.abs(roundedContent - mediumContentPx.value) > 1) {
+        mediumContentPx.value = roundedContent
+      }
+      if (Math.abs(next - mediumFitPx.value) <= 1) return
+      mediumFitPx.value = next
+    })
+  } catch {
+    /* 量不到就保持默认高度 */
+  }
+}
+
+function scheduleMediumFit(): void {
+  if (mediumFitTimer.value) clearTimeout(mediumFitTimer.value)
+  if (!shouldFitMedium()) return
+  mediumFitTimer.value = setTimeout(() => {
+    mediumFitTimer.value = null
+    measureMediumFit()
+  }, 32)
+}
 
 function syncWindow(): void {
   try {
@@ -593,11 +705,16 @@ function clearTimers(): void {
     clearTimeout(nudgeTimer.value)
     nudgeTimer.value = null
   }
+  if (mediumFitTimer.value) {
+    clearTimeout(mediumFitTimer.value)
+    mediumFitTimer.value = null
+  }
   rejectNudge.value = false
 }
 
 function openAnim(): void {
   clearTimers()
+  resetMediumFit()
   mounted.value = true
   dragDy.value = 0
   dragging.value = false
@@ -621,6 +738,7 @@ function openAnim(): void {
     } else {
       kick()
     }
+    scheduleMediumFit()
   })
 }
 
@@ -638,6 +756,7 @@ function closeAnim(): void {
       leaveTimer.value = null
       dragDy.value = 0
       dragging.value = false
+      resetMediumFit()
       unlockPageScroll()
     },
     reduceMotion.value ? 16 : LEAVE_MS,
@@ -806,6 +925,7 @@ watch(
       !!_lingyunMpOverlayHold.value,
       !!value,
     )
+    if (value === 'open') scheduleMediumFit()
   },
   { immediate: true },
 )
@@ -813,6 +933,10 @@ watch(
 onMounted(() => {
   syncWindow()
   bindResize()
+})
+
+onUpdated(() => {
+  scheduleMediumFit()
 })
 
 onBeforeUnmount(() => {
@@ -1095,6 +1219,11 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   padding: 8px 16px 16px;
   min-height: 100%;
+}
+
+/* 半高一直按真实内容量高，升到 large 之后也不能被面板撑高，否则会退不回来 */
+.lingyun-sheets__panel--adapt .lingyun-sheets__body-inner {
+  min-height: 0;
 }
 
 /* 底部操作区：不参与 body 滚动，始终贴面板底部 */

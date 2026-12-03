@@ -2,6 +2,7 @@
   <view
     class="lingyun-list-item"
     :class="rootClass"
+    :style="rowStyle"
     :hover-class="hoverClass"
     :hover-start-time="0"
     :hover-stay-time="70"
@@ -31,7 +32,15 @@
       <view v-if="!isSlider" class="lingyun-list-item__body">
         <slot>
           <text v-if="title" class="lingyun-list-item__title">{{ title }}</text>
-          <text v-if="resolvedNote" class="lingyun-list-item__note">{{ resolvedNote }}</text>
+          <!-- 字符串：一个文本节点。数组：一行一个节点，不在这里拆句或测换行 -->
+          <text v-if="noteText" class="lingyun-list-item__note">{{ noteText }}</text>
+          <template v-else>
+            <text
+              v-for="(line, index) in noteList"
+              :key="index"
+              class="lingyun-list-item__note"
+            >{{ line }}</text>
+          </template>
         </slot>
       </view>
 
@@ -103,6 +112,7 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, inject, onMounted, ref, useSlots, watch } from 'vue'
+import type { PropType } from 'vue'
 import { useLingyunTheme } from '../../utils/theme'
 
 type SwipeSurface = {
@@ -127,8 +137,8 @@ type SwitchChangeEvent = { detail?: { value?: unknown } }
  *
  * @property {String} title 主文 Title（Body 17/22）
  * @property {String} detail 右侧 Detail（Secondary Label）
- * @property {String} note 下方 Subtitle；与 Sketch Lists/Light/Rows/Large 的 Subtitle 对应
- * @property {String} subtitle note 的别名（Sketch 命名）
+ * @property {String|Array} note 下方 Subtitle。字符串为一行；数组为一行一条
+ * @property {String|Array} subtitle note 的别名，传法与 note 相同
  * @property {String} thumb 左侧缩略图；有值时作为 #icon 默认内容
  * @property {String} thumbSize = [auto|base|lg] 左侧图规格；默认 auto：有 Subtitle 用 lg 42×42，否则 base 30×30
  * @property {String} accessory = [none|disclosure|popup|stepper|toggle|slider]
@@ -148,8 +158,8 @@ defineOptions({
 const props = defineProps({
   title: { type: String, default: '' },
   detail: { type: String, default: '' },
-  note: { type: String, default: '' },
-  subtitle: { type: String, default: '' },
+  note: { type: [String, Array] as PropType<string | string[]>, default: '' },
+  subtitle: { type: [String, Array] as PropType<string | string[]>, default: '' },
   thumb: { type: String, default: '' },
   thumbSize: { type: String, default: 'auto' },
   accessory: { type: String, default: 'none' },
@@ -204,8 +214,35 @@ const isSlider = computed(() => {
   return resolvedAccessory.value === 'slider'
 })
 
-const resolvedNote = computed(() => {
-  return props.note || props.subtitle
+/**
+ * 副标题原样引用，不复制、不去空。
+ * 字符串走单节点；数组一行一条，行数已知，长列表不用测量换行。
+ * note 为空串或空数组时改用 subtitle。
+ */
+const noteSource = computed((): string | string[] => {
+  const note = props.note
+  if (Array.isArray(note) ? note.length > 0 : !!note) return note
+  const subtitle = props.subtitle
+  if (Array.isArray(subtitle) ? subtitle.length > 0 : !!subtitle) return subtitle
+  return ''
+})
+const noteText = computed((): string => {
+  return typeof noteSource.value === 'string' ? noteSource.value : ''
+})
+const noteList = computed((): string[] => {
+  return Array.isArray(noteSource.value) ? noteSource.value : []
+})
+const hasNote = computed((): boolean => {
+  return !!noteText.value || noteList.value.length > 0
+})
+/**
+ * 单行副标题沿用 68px。多行按条数给死高度：
+ * 标题 24 + 每行副标题 22（20 行高 + 2 间距）+ 与 68 行相同的 22 上下留白。
+ */
+const rowStyle = computed((): Record<string, string> | undefined => {
+  const count = noteList.value.length
+  if (count <= 1) return undefined
+  return { height: `${46 + 22 * count}px` }
 })
 
 const showLeading = computed(() => {
@@ -217,7 +254,7 @@ const resolvedThumbSize = computed(() => {
     return props.thumbSize
   }
   /* auto：有 Subtitle（note/subtitle）→ 大图 42；否则小图 30 */
-  return resolvedNote.value ? 'lg' : 'base'
+  return hasNote.value ? 'lg' : 'base'
 })
 
 const leadingSizeClass = computed(() => {
@@ -277,7 +314,7 @@ const rootClass = computed(() => {
     isDestructive.value ? 'lingyun-list-item--destructive' : '',
     props.disabled ? 'lingyun-list-item--disabled' : '',
     isSlider.value ? 'lingyun-list-item--slider' : '',
-    resolvedNote.value ? 'lingyun-list-item--tall' : '',
+    hasNote.value ? 'lingyun-list-item--tall' : '',
     showLeading.value ? 'lingyun-list-item--leading' : '',
     showLeading.value && resolvedThumbSize.value === 'lg' ? 'lingyun-list-item--leading-lg' : '',
   ]

@@ -1,3 +1,11 @@
+## 1.0.85 (2026-12-03)
+- `lingyun-image`：小程序网络图下载到用户目录并缓存（最多 120 个），同一地址不再重复下载。懒加载在小程序直接预拉，避免观察器不回调时一直停在占位。
+- `lingyun-list-item`：`note` / `subtitle` 可传字符串数组，一行一条，多行按条数写死行高。
+- `lingyun-sheets`：手机 `medium` 按内容增高；内容超过屏幕 60% 时改为 `large`，并在内部滚动。
+- `lingyun-swiper`：圆角写在图片上，新增 `corners="top"`，只圆上角。
+- `lingyun-tabs`：新增 `flush`，去掉 pill 轨道左右页边距。
+- `lingyun-toolbars`：`segmentControl="tabs"` 使用 pill 且 `flush`。配置了右侧按钮时标题靠左，分享钮单独让开。微信顶栏玻璃改为行内数字透明度，模糊放在 class 上，避免滚动后完全透。
+- `lingyun-split-toolbar`：新增 `segmentControl`，同一份分段可画成顶部 Tabs。
 ## 1.0.84 (2026-11-28)
 - 底栏在 Tab 承载页上切换时原地换内容，不再 `reLaunch` 整页重开。选中项跟 `tabHostKey`，路由还停在承载页时指示器也能跟上。
 - 小程序底栏选中胶囊：量到空宽度时多试几次，量到宽度后直接显示，不再套一层可能不回来的 `nextTick`；页面再次显示时重新量一次。

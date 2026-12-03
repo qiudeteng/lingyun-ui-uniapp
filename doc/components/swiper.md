@@ -63,7 +63,8 @@ const current = ref(0)
 | `circular` | 循环轮播 | true |
 | `ratio` | 高 / 宽比例；`0.75` 即 4:3 | 0.75 |
 | `mode` | 图片裁剪模式 | aspectFill |
-| `radius` | 圆角 px；默认 0，由外层裁切 | 0 |
+| `radius` | 圆角 px，写在图片自身上。微信原生图片不会被外层 `overflow` 裁成圆角 | 0 |
+| `corners` | 空为四角；`top` 只圆上角，贴 Sheet 顶时用 | '' |
 | `indicator` | 是否显示内置圆点 | false |
 | `indicatorColor` | 圆点颜色 | rgba(255,255,255,0.4) |
 | `indicatorActiveColor` | 选中圆点颜色 | #ffffff |

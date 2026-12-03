@@ -271,6 +271,8 @@
       <lingyun-tabs
         v-if="segmentControl === 'tabs'"
         class="lingyun-toolbars__tabs"
+        variant="pill"
+        flush
         :items="segmentTabItems"
         :model-value="String(segmentValue ?? '')"
         @update:model-value="onSegmentUpdate"
@@ -552,8 +554,13 @@ const isTwoLine = computed(() => {
     styleKey.value === 'title2LineLeft'
   )
 })
+/** 页面配了右侧按钮：自定义按钮组、搜索钮或分享钮。自动主题钮不算。 */
+const hasConfiguredTrailing = computed((): boolean => {
+  return buttonGroups.value.length > 0 || props.searchable || props.showTrailing
+})
 const isTitleLeft = computed(() => {
-  return styleKey.value === 'title2LineLeft'
+  /* 右侧有按钮时标题不再几何居中，标题和副标题默认靠左 */
+  return styleKey.value === 'title2LineLeft' || hasConfiguredTrailing.value
 })
 const showGrabberEffective = computed(() => {
   return coerceTriFlag(props.showGrabber, isSheet.value)
@@ -627,7 +634,11 @@ const actionGroupsWidthPx = computed((): number => {
 })
 /** 标题右侧要让出右侧按钮组，避免小程序里视觉中心偏右 */
 const titleRightInsetPx = computed((): number => {
-  const group = actionGroupsWidthPx.value
+  let group = actionGroupsWidthPx.value
+  /* 分享钮不在按钮组宽度里；左对齐时要单独让开，否则标题会钻进按钮 */
+  if (isTitleLeft.value && props.showTrailing) {
+    group += (group > 0 ? gapPx.value : 0) + 44
+  }
   if (!group) return titleInsetPx.value
   /*
    * 标题相对栏身绝对定位，栏身已经在根节点 padding 里让开了胶囊。
@@ -779,11 +790,15 @@ const themeClass = computed(() => {
 })
 const chromeStyle = computed(() => {
   const p = glassAmount.value
-  const blur = (20 * p).toFixed(2)
+  /*
+   * 微信行内样式里不能和背景写在一起：
+   * - rgba 透明度里的 calc(var) 会把整条 background-color 丢掉
+   * - 同一段 style 再带 backdrop-filter，半透明底也会一起丢掉，滚动后顶栏完全透
+   * 这里只写算好的数字透明度。模糊放在 --glassed 的 class 上。
+   */
+  const alpha = ((themeClass.value === 'theme-dark' ? 0.14 : 0.42) * p).toFixed(3)
   return {
-    '--ly-toolbar-glass': String(p),
-    backdropFilter: p > 0.01 ? `saturate(180%) blur(${blur}px)` : 'none',
-    webkitBackdropFilter: p > 0.01 ? `saturate(180%) blur(${blur}px)` : 'none',
+    backgroundColor: `rgba(255, 255, 255, ${alpha})`,
   }
 })
 const rootClass = computed(() => {
@@ -1221,7 +1236,6 @@ $ly-toolbar-gap: 8px;
 }
 
 .lingyun-toolbars__chrome {
-  --ly-toolbar-glass: 0;
   position: absolute;
   left: 0;
   right: 0;
@@ -1231,15 +1245,19 @@ $ly-toolbar-gap: 8px;
   pointer-events: none;
   border: none;
   border-radius: 0;
-  background-color: rgba(255, 255, 255, calc(0.42 * var(--ly-toolbar-glass, 0)));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.4 * var(--ly-toolbar-glass, 0))),
-    0 1px 0 rgba(60, 60, 67, calc(0.04 * var(--ly-toolbar-glass, 0)));
+  /* 底色由行内样式写数字 rgba。这里不要写 rgba(…, calc(var))，微信会把定位一起丢掉 */
+  background-color: transparent;
 }
 
-.lingyun-toolbars.theme-dark .lingyun-toolbars__chrome {
-  background-color: rgba(255, 255, 255, calc(0.14 * var(--ly-toolbar-glass, 0)));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.18 * var(--ly-toolbar-glass, 0))),
-    0 1px 0 rgba(255, 255, 255, calc(0.06 * var(--ly-toolbar-glass, 0)));
+/* 模糊单独放 class：和行内背景写在同一段 style 里时，微信不画半透明底 */
+.lingyun-toolbars--glassed .lingyun-toolbars__chrome {
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 0 rgba(60, 60, 67, 0.04);
+}
+
+.lingyun-toolbars.theme-dark.lingyun-toolbars--glassed .lingyun-toolbars__chrome {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .lingyun-toolbars__status {
@@ -1353,7 +1371,10 @@ $ly-toolbar-gap: 8px;
   pointer-events: auto;
 }
 
+/* 盖在搜索层上面。未展开时搜索层是透明的，z-index 更高才会挡住按钮点击 */
 .lingyun-toolbars__search-group {
+  position: relative;
+  z-index: 3;
   flex-shrink: 0;
 }
 

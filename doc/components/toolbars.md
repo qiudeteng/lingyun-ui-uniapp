@@ -209,7 +209,13 @@ function onPickerValue(value: string | number): void {
 - 同一页里嵌套的预览顶栏也会跟着显示。演示或不该出现的那一个不要设 `subtitle-picker`。
 - `subtitle-picker="false"` 是关。要开就写 `subtitle-picker`，或 `:subtitle-picker="某个布尔值"`。
 
-`segments` 会在 toolbar 下方渲染数据驱动控件：默认 `segmentControl="segmented"` 是 48 高 Large 分段控制、行高 56；`segmentControl="tabs"` 用 `lingyun-tabs` 渲染顶部 Tabs，Tabs 行 44 贴底，页面顶部额外留 8 间距（toolbar 栈 52）。两者共用同一份数据和事件，`segmentValue` 受控，切换发 `update:segmentValue`、`segment-click`、`segment-change`。搜索模式只让左侧输入框从右往左滑入，搜索/取消按钮位置固定不变，关闭时输入框反向滑出。
+`segments` 会在 toolbar 下方渲染数据驱动控件：默认 `segmentControl="segmented"` 是 48 高 Large 分段控制、行高 56；`segmentControl="tabs"` 用 `lingyun-tabs` 的 pill 形态，并设 `flush`，轨道不再自己缩进，与分段控件左右对齐。Tabs 行 44 贴底，页面顶部额外留 8 间距（toolbar 栈 52）。两者共用同一份数据和事件，`segmentValue` 受控，切换发 `update:segmentValue`、`segment-click`、`segment-change`。
+
+配了右侧按钮（自定义按钮、搜索或分享；自动主题钮不算）时，标题和副标题靠左，不再几何居中。分享钮单独占 44，左对齐时标题会让开它。
+
+微信顶栏玻璃只在行内样式里写算好的数字透明度。模糊放在 `--glassed` 的 class 上。行内 `rgba` 里不要写 `calc(var)`，也不要和 `backdrop-filter` 写在同一段 style 里，否则滚动后顶栏会完全透。
+
+搜索模式只让左侧输入框从右往左滑入，搜索/取消按钮位置固定不变，关闭时输入框反向滑出。搜索层未展开时是透明的，搜索按钮组用更高的层级盖住它，避免点到下面的层。
 
 返回、关闭、分享都用 `lingyun-icon`。圆钮保持 **44**。返回是 `left`、字号 **28**；关闭是 `closeempty`、分享是 `upload`，字号都是 **26**。
 

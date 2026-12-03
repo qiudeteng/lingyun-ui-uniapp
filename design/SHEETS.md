@@ -23,7 +23,7 @@
 | 项 | 约定 |
 |----|------|
 | 形态 | 窄屏（iPhone）**底部弹出** Modal Sheet；宽屏（iPad / 桌面 H5）**居中卡片** |
-| 档位 | `medium` ≈ **51.6%** 屏高的悬浮内缩卡片；`large` ≈ 屏高 − 状态栏，贴边贴底 |
+| 档位 | 手机 `medium` 按内容增高，未量到时先用约 **51.6%** 屏高；内容超过屏幕 **60%** 时改为 `large`。`large` ≈ 屏高 − 状态栏，贴边贴底 |
 | 断点 | `windowWidth ≥ 690` 视为宽屏，档位不再影响形态 |
 | 交互 | prop 切换档位 + 开合动画；Grabber 区下滑超阈值关闭；点遮罩可关 |
 | ❌ 不做 | 跟手拖拽换档、嵌套堆叠 |
@@ -88,7 +88,7 @@ Sketch 画板 1210×834 上面板为 **936×770**，左右各 137、上下各 32
 |------|------|------|------|
 | `show` / `modelValue` | boolean | — | 显隐 |
 | `title` | string | `''` | 顶栏标题 |
-| `detent` | `medium` \| `large` | `medium` | 固定档位 |
+| `detent` | `medium` \| `large` | `medium` | 手机 medium 按内容增高，超过屏幕 60% 改为 large |
 | `maskClosable` | boolean | `true` | 点遮罩关闭 |
 | `showClose` | boolean | `true` | 顶栏关闭钮 |
 | `showTrailing` | boolean | `false` | 顶栏默认分享圆钮 |

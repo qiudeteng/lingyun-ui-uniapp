@@ -16,6 +16,7 @@
 ```vue
 <lingyun-list plain>
   <lingyun-list-item title="张伟 · 鲜花礼盒" note="11-10 14:30 · 微信支付" />
+<lingyun-list-item title="备注" :note="['加急', '不要葱']" />
 </lingyun-list>
 ```
 
@@ -29,6 +30,8 @@
 | `footer` | 组底部说明 | — |
 | `inset` | 左右内缩成卡片 | — |
 | `plain` | 全宽平铺：无卡片底色 / 圆角，强制忽略 `inset` | `false` |
+
+`lingyun-list-item` 的 `note` / `subtitle` 可以是字符串或字符串数组。字符串仍是一行副标题。数组一行一条，行高按条数写死（标题 24 + 每行 22 + 上下留白），长列表不用测量换行。有副标题时左侧图仍用 42。
 
 ## 演示源码
 

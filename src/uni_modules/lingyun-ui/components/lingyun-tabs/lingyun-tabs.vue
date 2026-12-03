@@ -132,6 +132,8 @@ const props = defineProps({
     type: String as PropType<LingyunTabsVariant>,
     default: 'underline',
   },
+  /** 顶栏里使用：去掉 pill 轨道自身的左右页边距，与分段控件对齐 */
+  flush: { type: Boolean, default: false },
   scrollable: { type: Boolean, default: true },
   sticky: { type: Boolean, default: false },
   align: {
@@ -225,6 +227,7 @@ const barClass = computed((): string => {
   return [
     'lingyun-tabs__bar',
     `lingyun-tabs__bar--${variantKey.value}`,
+    props.flush ? 'lingyun-tabs__bar--flush' : '',
     props.sticky ? 'lingyun-tabs__bar--sticky' : '',
   ]
     .filter(Boolean)
@@ -592,6 +595,12 @@ onBeforeUnmount(() => {
 .lingyun-tabs__bar--pill {
   padding: 4px 12px;
   box-shadow: none;
+}
+
+/* 顶栏已经留了和分段控件相同的页边距，轨道不再内缩 */
+.lingyun-tabs__bar--pill.lingyun-tabs__bar--flush {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .lingyun-tabs__bar--sticky {

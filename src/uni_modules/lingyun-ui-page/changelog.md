@@ -1,3 +1,8 @@
+## 1.1.21 (2026-12-03)
+- `lingyun-order-goods`：透传 `subtitlePicker`、`segments`、`segmentValue`、`segmentControl` 到顶栏。
+- 商品图、店铺 logo、购物车图和规格图改用 `lingyun-image`，圆角 26。详情轮播只圆上角。
+- 小程序高度改为窗口高度减去组件顶部，避免 `100vh` 从顶栏占位再铺一整屏。
+- 依赖的 `lingyun-ui` 更新到 1.0.85。
 ## 1.1.20 (2026-11-28)
 - 依赖的 `lingyun-ui` 更新到 1.0.84：随包带上图片加载扫光动画在小程序的溢出修复。
 ## 1.1.19 (2026-11-28)

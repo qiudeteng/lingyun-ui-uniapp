@@ -20,6 +20,7 @@
         >
           <image
             class="lingyun-swiper__image"
+            :style="imageStyle"
             :src="image"
             :mode="mode"
             :lazy-load="lazyLoad"
@@ -49,7 +50,8 @@ import { type PropType } from 'vue'
  * @property {Boolean} circular 循环（默认 true）
  * @property {Number} ratio 高 / 宽比例（默认 0.75，即 4:3）
  * @property {String} mode 图片裁剪模式（默认 aspectFill）
- * @property {Number} radius 圆角 px（默认 0，由外层裁切）
+ * @property {Number} radius 圆角 px（默认 0）。写在图片自身上，微信不会被外层 overflow 裁切
+ * @property {String} corners 圆角范围：空为四角，top 只圆上角（贴 Sheet 顶时用）
  * @property {Boolean} indicator 显示内置圆点（默认 false）
  * @property {String} indicatorColor 圆点颜色
  * @property {String} indicatorActiveColor 选中圆点颜色
@@ -100,6 +102,11 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  /** 空为四角；top 只圆上角 */
+  corners: {
+    type: String,
+    default: '',
+  },
   indicator: {
     type: Boolean,
     default: false,
@@ -120,13 +127,28 @@ const props = defineProps({
 
 const emit = defineEmits(['update:current', 'change', 'click'])
 
+const radiusValue = computed((): string => {
+  const radius = Math.max(0, Number(props.radius) || 0)
+  if (!radius) return '0'
+  if (String(props.corners || '').trim() === 'top') {
+    return `${radius}px ${radius}px 0 0`
+  }
+  return `${radius}px`
+})
+
 const rootStyle = computed((): Record<string, string> => {
   const ratio = Number(props.ratio)
   const safeRatio = Number.isFinite(ratio) && ratio > 0 ? ratio : 0.75
   return {
     '--ly-swiper-ratio': `${safeRatio * 100}%`,
-    '--ly-swiper-radius': `${Math.max(0, Number(props.radius) || 0)}px`,
+    '--ly-swiper-radius': radiusValue.value,
   }
+})
+
+/** 圆角写在 image 上。微信原生图片不被父级 overflow 裁切，只靠外层会变成直角 */
+const imageStyle = computed((): Record<string, string> => {
+  if (radiusValue.value === '0') return {}
+  return { borderRadius: radiusValue.value }
 })
 
 const imageCount = computed((): number => {

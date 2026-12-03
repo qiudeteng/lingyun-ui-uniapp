@@ -6,6 +6,10 @@
     :show-nav="showNav"
     :show-tabbar="false"
     :title="title"
+    :subtitle-picker="subtitlePicker"
+    :segments="segments"
+    :segment-value="segmentValue"
+    :segment-control="segmentControl"
     :auto-top-inset="searchActive || autoTopInset || bannerHeight <= 0"
     :trailing-buttons="toolbarButtons"
     :trailing-menu-enabled="toolbarMenuEnabled"
@@ -15,6 +19,7 @@
     :body-scroll="false"
     :page-scroll="false"
     @back="$emit('back')"
+    @update:segmentValue="$emit('update:segmentValue', $event)"
     @update:searching="onSearchingUpdate"
     @update:searchValue="onSearchValueUpdate"
   >
@@ -81,11 +86,11 @@
         >
           <view class="lingyun-order-goods__store-head">
             <view class="lingyun-order-goods__logo">
-              <image
+              <lingyun-image
                 v-if="store.logo"
-                class="lingyun-order-goods__logo-img"
                 :src="store.logo"
-                mode="aspectFill"
+                width="100%"
+                height="100%"
               />
               <lingyun-icon
                 v-else-if="store.icon"
@@ -264,12 +269,11 @@
                   @click="onGoodsClick(item, category)"
                 >
                 <view class="lingyun-order-goods__media">
-                  <image
+                  <lingyun-image
                     v-if="item.image"
-                    class="lingyun-order-goods__media-img"
                     :src="item.image"
-                    mode="aspectFill"
-                    lazy-load
+                    width="100%"
+                    height="100%"
                     @load="scheduleMeasure()"
                   />
                   <view v-else class="lingyun-order-goods__media-empty">
@@ -473,12 +477,11 @@
               class="lingyun-order-goods__cart-line"
             >
               <view class="lingyun-order-goods__cart-media">
-                <image
+                <lingyun-image
                   v-if="cartLineImage(line)"
-                  class="lingyun-order-goods__cart-media-img"
                   :src="cartLineImage(line)"
-                  mode="aspectFill"
-                  lazy-load
+                  width="100%"
+                  height="100%"
                 />
                 <view v-else class="lingyun-order-goods__cart-media-empty">
                   <text class="lingyun-order-goods__media-char">
@@ -549,6 +552,8 @@
               v-model:current="goodsDetailImageIndex"
               :images="goodsDetailImages"
               :ratio="0.75"
+              :radius="38"
+              corners="top"
               autoplay
               :interval="5000"
               :duration="360"
@@ -581,10 +586,10 @@
                   }"
                   @click.stop="selectGoodsDetailImage(index)"
                 >
-                  <image
-                    class="lingyun-order-goods__goods-detail-thumb-image"
+                  <lingyun-image
                     :src="image"
-                    mode="aspectFill"
+                    width="100%"
+                    height="100%"
                   />
                 </view>
               </view>
@@ -795,6 +800,10 @@ function sanitizeKey(value: unknown): string {
  * @property {Boolean} toolbarMenuEnabled 工具栏按钮点击弹出 #toolbar-menu 浮层；小程序需显式开启
  * @slot toolbar-menu 工具栏菜单内容，作用域 { button, index, close }；点击按钮后由工具栏弹出
  * @property {String} title 顶栏标题（showToolbar 为 true 时使用）
+ * @property {Boolean} subtitlePicker 顶栏标题下的页面级门店选择器；默认 false
+ * @property {Array} segments 顶栏下方分段；空数组不占高度。微信上未声明的属性不会透传，必须从这里转给顶栏
+ * @property {String|Number} segmentValue 当前分段 key
+ * @property {String} segmentControl 分段样式：segmented / tabs
  * @property {Number} minPrice 起送价
  * @property {Number} deliveryFee 配送费
  * @property {String} currency 货币符号
@@ -879,6 +888,27 @@ const props = defineProps({
   /** 工具栏按钮点击弹出 #toolbar-menu 浮层；小程序需显式开启 */
   toolbarMenuEnabled: { type: Boolean, default: false },
   title: { type: String, default: '' },
+  /** 顶栏标题下的页面级门店选择器 */
+  subtitlePicker: { type: Boolean, default: false },
+  /** 顶栏下方分段，透传 lingyun-app-page */
+  segments: {
+    type: Array as PropType<
+      Array<{
+        key: string
+        text?: string
+        icon?: string
+        badge?: string | number
+        disabled?: boolean
+      }>
+    >,
+    default: () => [],
+  },
+  segmentValue: { type: [String, Number] as PropType<string | number>, default: '' },
+  /** 同一份 segments 渲染成哪种控件：分段控件 / 顶部 Tabs */
+  segmentControl: {
+    type: String as PropType<'segmented' | 'tabs'>,
+    default: 'segmented',
+  },
   minPrice: { type: Number, default: 0 },
   deliveryFee: { type: Number, default: 0 },
   currency: { type: String, default: '¥' },
@@ -939,6 +969,7 @@ const emit = defineEmits([
   'checkout',
   'search',
   'back',
+  'update:segmentValue',
 ])
 
 const instance = getCurrentInstance()
@@ -967,6 +998,11 @@ const cartSnapshots = ref<Record<string, { item: LingyunOrderGoods; categoryKey:
 const safeBottom = ref(0)
 /** 视口宽度；商品详情宽屏左右布局与移动端头图模式切换 */
 const windowWidth = ref(375)
+/**
+ * 小程序里组件写 100vh 会从顶栏占位之下再铺一整屏，页面就被撑出滚动。
+ * 这里改成视口底部减去自身顶部，只留分类栏和商品列表在内部滚。
+ */
+const fittedHeight = ref(0)
 /** 宽屏卡片布局下商品列表的列数（按列表实际宽度测量，1–4） */
 const listColumns = ref(1)
 /** 商品详情 Sheet */
@@ -1001,6 +1037,41 @@ function firstChar(value: unknown): string {
 function storeMark(): string {
   const mark = props.store && props.store.mark != null ? String(props.store.mark).trim() : ''
   return mark || firstChar(props.store && props.store.name)
+}
+
+function fitToViewport(): void {
+  // #ifndef MP
+  return
+  // #endif
+  const proxy = instance?.proxy
+  if (!proxy || typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function') return
+  try {
+    uni
+      .createSelectorQuery()
+      .in(proxy as never)
+      .select('.lingyun-order-goods')
+      .boundingClientRect((rect) => {
+        const box = (Array.isArray(rect) ? rect[0] : rect) as { top?: number } | null
+        const top = box && typeof box.top === 'number' ? box.top : Number.NaN
+        if (!Number.isFinite(top) || top < 0) return
+        const info =
+          typeof uni.getWindowInfo === 'function' ? uni.getWindowInfo() : uni.getSystemInfoSync()
+        const win = Number(info && (info as { windowHeight?: number }).windowHeight) || 0
+        const next = Math.round(win - top)
+        if (next <= 0 || Math.abs(next - fittedHeight.value) <= 1) return
+        fittedHeight.value = next
+      })
+      .exec()
+  } catch {
+    /* 量不到就保持铺满视口 */
+  }
+}
+
+function scheduleFitViewport(): void {
+  nextTick(() => {
+    fitToViewport()
+    setTimeout(fitToViewport, 80)
+  })
 }
 
 function syncSafeBottom(): void {
@@ -1350,15 +1421,21 @@ const wideLayout = computed((): boolean => {
 })
 
 const rootStyle = computed((): Record<string, string> => {
-  return {
+  const style: Record<string, string> = {
     '--ly-og-accent': props.accentColor || FALLBACK_ACCENT,
   }
+  if (fittedHeight.value > 0) {
+    style.height = `${fittedHeight.value}px`
+    style.minHeight = '0'
+  }
+  return style
 })
 
 const rootClass = computed((): Record<string, boolean> => {
   const multi = wideLayout.value && listColumns.value > 1
   return {
     'lingyun-order-goods--no-banner': props.bannerHeight <= 0,
+    'lingyun-order-goods--no-store': !props.showStore,
     'lingyun-order-goods--wide': wideLayout.value,
     'lingyun-order-goods--multi': multi,
     'lingyun-order-goods--cols-2': multi && listColumns.value === 2,
@@ -2137,6 +2214,7 @@ function bindCartResize(): void {
   const handler = () => {
     syncSafeBottom()
     scheduleListColumns()
+    scheduleFitViewport()
   }
   onWindowResize = handler
   try {
@@ -2163,8 +2241,9 @@ watch(windowWidth, () => {
 })
 
 watch(searchActive, () => {
-  /* 搜索态隐藏分类栏，列表宽度变化，重新分列 */
+  /* 搜索态隐藏分类栏，列表宽度变化，重新分列；顶栏高度也会变 */
   nextTick(() => scheduleListColumns())
+  scheduleFitViewport()
 })
 
 watch(
@@ -2233,6 +2312,7 @@ onMounted(() => {
   initActive()
   syncSafeBottom()
   bindCartResize()
+  scheduleFitViewport()
   scheduleMeasure()
   scheduleListColumns()
   syncRailIndicator(false)
@@ -2274,7 +2354,8 @@ onBeforeUnmount(() => {
 /* #ifdef MP */
 .lingyun-order-goods {
   height: 100vh;
-  min-height: 100vh;
+  min-height: 0;
+  overflow: hidden;
 }
 /* #endif */
 
@@ -2397,18 +2478,12 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: 26px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
-}
-
-.lingyun-order-goods__logo-img {
-  width: 52px;
-  height: 52px;
-  display: block;
 }
 
 .lingyun-order-goods__logo-text {
@@ -2493,6 +2568,12 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: row;
   overflow: hidden;
+}
+
+/* 店铺卡片隐藏后，不再留它和列表之间的空隙 */
+.lingyun-order-goods--no-store .lingyun-order-goods__body,
+.lingyun-order-goods--wide.lingyun-order-goods--no-store .lingyun-order-goods__body {
+  margin-top: 0;
 }
 
 .lingyun-order-goods__body--empty {
@@ -2765,14 +2846,8 @@ onBeforeUnmount(() => {
   width: 76px;
   height: 76px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 26px;
   overflow: hidden;
-}
-
-.lingyun-order-goods__media-img {
-  width: 76px;
-  height: 76px;
-  display: block;
 }
 
 .lingyun-order-goods__media-empty {
@@ -3070,14 +3145,8 @@ onBeforeUnmount(() => {
   width: 56px;
   height: 42px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 26px;
   overflow: hidden;
-}
-
-.lingyun-order-goods__cart-media-img {
-  width: 56px;
-  height: 42px;
-  display: block;
 }
 
 .lingyun-order-goods__cart-media-empty {
@@ -3183,7 +3252,7 @@ onBeforeUnmount(() => {
   height: 42px;
   box-sizing: border-box;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: 26px;
   overflow: hidden;
   opacity: 0.72;
   background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
@@ -3197,18 +3266,14 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
-.lingyun-order-goods__goods-detail-thumb-image {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 .lingyun-order-goods__goods-detail-ratio {
   position: relative;
   width: 100%;
   height: 0;
   padding-top: 75%;
   overflow: hidden;
+  /* 与 lingyun-sheets large 顶角 38 一致，只圆上角 */
+  border-radius: 38px 38px 0 0;
   background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
 }
 

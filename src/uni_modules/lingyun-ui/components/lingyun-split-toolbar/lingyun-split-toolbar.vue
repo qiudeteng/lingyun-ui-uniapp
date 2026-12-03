@@ -15,7 +15,7 @@
       :search-value="searchValue"
       :segments="segments"
       :segment-value="segmentValue"
-      segment-control="segmented"
+      :segment-control="segmentControl"
       :trailing-buttons="trailingButtons"
       :trailing-menu-enabled="trailingMenuEnabled"
       :avoid-capsule="avoidCapsule"
@@ -74,6 +74,11 @@ const props = defineProps({
     default: () => [],
   },
   segmentValue: { type: [String, Number] as PropType<string | number>, default: '' },
+  /** 同一份 segments 画成分段控件还是顶部 Tabs，默认分段 */
+  segmentControl: {
+    type: String as PropType<'segmented' | 'tabs'>,
+    default: 'segmented',
+  },
   trailingButtons: {
     type: Array as PropType<LingyunSplitToolbarButtonGroups>,
     default: () => [],

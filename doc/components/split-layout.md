@@ -119,7 +119,7 @@ function onLayoutChange(value: LingyunSplitLayoutChange): void {
 
 ## lingyun-split-toolbar
 
-分栏页专用浮动顶栏。内部固定 `title2LineLeft`、非 fixed、不显示窗口按钮 / 主题钮、`segments` 固定渲染为分段控件，并统一处理 H5 / 微信 PC 的 12px 顶部补偿（加在 toolbar 玻璃内部，栏顶不会露出滚动内容；手机由 toolbar 自身 `safe-area` 处理）。页面不需要也不能再覆盖这些展示属性。默认没有副标题；某一栏要显示全局选择器时设 `subtitle-picker`，当前项出现在标题下面。左右栏各自开关，打开的栏显示同一个当前项。用法见 [顶栏 · 副标题选择器](/components/toolbars.html#副标题选择器)。
+分栏页专用浮动顶栏。内部固定 `title2LineLeft`、非 fixed、不显示窗口按钮 / 主题钮、`segments` 默认渲染为分段控件，`segmentControl="tabs"` 时改为顶部 Tabs，并统一处理 H5 / 微信 PC 的 12px 顶部补偿（加在 toolbar 玻璃内部，栏顶不会露出滚动内容；手机由 toolbar 自身 `safe-area` 处理）。页面不需要也不能再覆盖这些展示属性。默认没有副标题；某一栏要显示全局选择器时设 `subtitle-picker`，当前项出现在标题下面。左右栏各自开关，打开的栏显示同一个当前项。用法见 [顶栏 · 副标题选择器](/components/toolbars.html#副标题选择器)。
 
 ### 属性
 
@@ -134,6 +134,7 @@ function onLayoutChange(value: LingyunSplitLayoutChange): void {
 | `searchValue` | 搜索关键词（`v-model:search-value`） | '' |
 | `segments` | 分段数据 `{ key, text?, icon?, badge?, disabled? }[]` | [] |
 | `segmentValue` | 当前分段（`v-model:segment-value`） | '' |
+| `segmentControl` | `segmented` 分段控件，或 `tabs` 顶部 Tabs | segmented |
 | `trailingButtons` | 右侧自定义按钮组（一维一组 / 二维多胶囊） | [] |
 | `trailingMenuEnabled` | 启用 `#trailing-menu` 浮层 | false |
 | `avoidCapsule` | 是否避让微信胶囊；宽屏分栏左栏传 false | true |

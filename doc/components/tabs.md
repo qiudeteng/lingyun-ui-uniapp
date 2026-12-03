@@ -50,6 +50,7 @@ const tabs = [
 | `v-model` | 当前 Tab key | — |
 | `items` | `LingyunTabItem[]` | `[]` |
 | `variant` | `underline` / `pill` | `underline` |
+| `flush` | 去掉 pill 轨道自身的左右页边距，给顶栏里和分段控件对齐用 | `false` |
 | `scrollable` | 是否横向滚动 | `true` |
 | `sticky` | 吸顶 | `false` |
 | `sticky-top` | 吸顶距顶部偏移（px）；不传时读取 `lingyun-app-page` 顶部 inset | — |

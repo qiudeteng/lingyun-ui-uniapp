@@ -19,12 +19,11 @@
           :class="{ 'lingyun-order-goods-variant__spec-row--last': index === specs.length - 1 }"
         >
           <view class="lingyun-order-goods-variant__spec-media">
-            <image
+            <lingyun-image
               v-if="specImage(spec)"
-              class="lingyun-order-goods-variant__spec-media-img"
               :src="specImage(spec)"
-              mode="aspectFill"
-              lazy-load
+              width="100%"
+              height="100%"
             />
             <text v-else class="lingyun-order-goods-variant__spec-media-char">
               {{ firstChar(spec.text) }}
@@ -106,12 +105,12 @@
               @click="selectSpec(spec)"
             >
               <view class="lingyun-order-goods-variant__option-media">
-                <image
+                <lingyun-image
                   v-if="specCardImage(spec)"
                   class="lingyun-order-goods-variant__option-img"
                   :src="specCardImage(spec)"
-                  mode="aspectFill"
-                  lazy-load
+                  width="100%"
+                  height="100%"
                 />
                 <text v-else class="lingyun-order-goods-variant__option-char">
                   {{ firstChar(spec.text) }}
@@ -196,12 +195,12 @@
               @click="onOptionTap(group, option)"
             >
               <view class="lingyun-order-goods-variant__option-media">
-                <image
+                <lingyun-image
                   v-if="option.image"
                   class="lingyun-order-goods-variant__option-img"
                   :src="option.image"
-                  mode="aspectFill"
-                  lazy-load
+                  width="100%"
+                  height="100%"
                 />
                 <text v-else class="lingyun-order-goods-variant__option-char">
                   {{ firstChar(option.text) }}
@@ -1078,18 +1077,12 @@ onBeforeUnmount(() => {
   width: 76px;
   height: 76px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 26px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
-}
-
-.lingyun-order-goods-variant__spec-media-img {
-  width: 76px;
-  height: 76px;
-  display: block;
 }
 
 .lingyun-order-goods-variant__spec-media-char {
@@ -1251,7 +1244,7 @@ onBeforeUnmount(() => {
 .lingyun-order-goods-variant__option-card {
   width: calc((100% - 16px) / 3);
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: 26px;
   overflow: hidden;
   background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
   border: 1.5px solid transparent;

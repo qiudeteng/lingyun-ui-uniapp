@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | `show / modelValue` | 是否打开 | — |
 | `title` | 标题 | '' |
-| `detent` | `medium` 半高或 `large` 接近全屏 | medium |
+| `detent` | `medium` 或 `large`。手机 `medium` 按内容增高，还没量到时先用约 51.6% 屏高；内容超过屏幕 60% 时改为 `large` 并在内部滚动。宽屏仍是居中卡片 | medium |
 | `maskClosable` | 点遮罩关闭；`false` 时点遮罩抖动 + 短震动 | true |
 | `showClose` | 关闭按钮 | true |
 | `showTrailing` | 默认分享圆钮 | false |

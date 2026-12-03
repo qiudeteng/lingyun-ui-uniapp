@@ -96,6 +96,10 @@ type LingyunOrderCart = Record<string, number> // 行 key → 数量
 | `searchHintText` | 搜索未输入关键字时的提示 | 输入商品名称 / 规格搜索 |
 | `searchEmptyText` | 搜索无结果文案 | 没有找到相关商品 |
 | `title` | 顶栏标题（`showToolbar` 为 true 时使用） | '' |
+| `subtitlePicker` | 顶栏标题下的页面级门店选择器 | false |
+| `segments` | 顶栏下方分段，透传给页面壳。空数组不占高度 | [] |
+| `segmentValue` | 当前分段 key（`v-model:segment-value`） | '' |
+| `segmentControl` | `segmented` 分段控件，或 `tabs` 顶部 Tabs | segmented |
 | `autoTopInset` | 工具栏是否自动给页面留出顶部安全区。`false` 时 Banner 顶到页面顶部、垫在透明工具栏下（Banner 顶部按主题加渐隐，保证标题可读）；进入搜索视图时自动恢复留白 | true |
 | `toolbarButtons` | 顶部工具栏自定义按钮组，与主题钮同一玻璃组；一维一组、二维多组，按钮 `{ key, icon?, label?, disabled? }` | [] |
 | `toolbarMenuEnabled` | 工具栏按钮点击弹出 `#toolbar-menu` 浮层；小程序需显式开启 | false |
@@ -183,7 +187,11 @@ type LingyunOrderCart = Record<string, number> // 行 key → 数量
 - **100～500 个**：分段加载，先渲染前 `window-size` 个分类，右侧滚到底部再追加下一段；点击靠后的分类会自动展开到目标分类并滚过去。
 - **>500 个**：按分类加载，右侧只渲染当前选中的分类，关闭滚动联动；点击分类抛 `category-change`，宿主取当前分类数据后回写 `categories`，加载期间用 `category-loading` 显示转圈。已选商品会保留本地快照，切换分类或卸载其它分类数据时不会丢购物车、合计和分类角标。
 
-需要强制某一种渲染方式时传 `render-mode="all" | "windowed" | "category"`；按分类懒加载时建议同时传 `:total-goods-count`，让 auto 用后台总数而不是当前已加载的数据判断。商品图已加 `lazy-load`，分段/按分类模式下不会一次性请求全部图片。
+需要强制某一种渲染方式时传 `render-mode="all" | "windowed" | "category"`；按分类懒加载时建议同时传 `:total-goods-count`，让 auto 用后台总数而不是当前已加载的数据判断。商品图、店铺 logo、购物车图和规格图用 `lingyun-image`（圆角 26）。详情多图轮播只圆上角。小程序上网络图走组件库的本地缓存。
+
+小程序里页面高度按「窗口高度 − 组件顶部」计算，只让分类栏和商品列表在内部滚。不要再写 `100vh`：顶栏占位之下再铺一整屏，页面会被撑出滚动。
+
+商品图已加懒加载，分段/按分类模式下不会一次性请求全部图片。
 
 ```vue
 <!-- 按分类加载 -->
