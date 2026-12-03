@@ -503,27 +503,23 @@ onMounted(() => {
   padding-top: 0;
   padding-left: 0;
   padding-right: 0;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
+/*
+ * 上下间隔用分组底色画出来。浅色下列底和卡片都是白，透明 margin 看不出缝。
+ */
 .lingyun-purchase-order-list__content--full .lingyun-purchase-order-list__card {
   position: relative;
-  margin-top: 12px;
+  margin-top: 0;
   margin-bottom: 0;
   border-radius: 0;
+  border-bottom: 12px solid var(--lingyun-bg-grouped-primary, #{$lingyun-bg-grouped-primary});
 }
 
-/* 行间 1px 全宽分割线：卡片背景与列底色相同，只靠分割线区分行 */
-.lingyun-purchase-order-list__content--full
-  .lingyun-purchase-order-list__card
-  + .lingyun-purchase-order-list__card::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 1px;
-  background-color: var(--lingyun-separator, #{$lingyun-separator});
+.lingyun-purchase-order-list__content--full .lingyun-purchase-order-list__top-space + .lingyun-purchase-order-list__card,
+.lingyun-purchase-order-list__content--full .lingyun-purchase-order-list__anchor + .lingyun-purchase-order-list__card {
+  border-top: 12px solid var(--lingyun-bg-grouped-primary, #{$lingyun-bg-grouped-primary});
 }
 
 /* 分栏选中态：对齐列表与详情 demo——选中卡片用页面底色（浅色 #f2f2f7 / 暗黑 #000），

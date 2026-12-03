@@ -36,6 +36,7 @@
 | `currency` | 价格前缀 | `¥` |
 | `collapseAfter` | 超过这个条数就收起，收起态只露这么多张图。传 `1` 就是超过一行就折叠 | `3` |
 | `expandable` | 能否点开详情。`false` 时只折叠，不显示「查看详情」 | `true` |
+| `plain` | 不自带卡片底色、圆角和左右外边距，嵌进已有卡片时用 | `false` |
 | `expandText` | 展开按钮文案 | `查看详情` |
 | `collapseText` | 收起按钮文案 | `收起详情` |
 | `expanded` | 受控展开，配合 `v-model:expanded` | — |

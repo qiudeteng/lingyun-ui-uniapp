@@ -199,99 +199,21 @@
 
         <template v-if="!hasSubOrders">
           <lingyun-group-header :title="itemsTitle" />
-          <view class="lingyun-purchase-order-detail__card lingyun-purchase-order-detail__items">
-            <template v-if="showItemPreview">
-              <view class="lingyun-purchase-order-detail__items-preview">
-                <view class="lingyun-purchase-order-detail__items-thumbs">
-                  <view
-                    v-for="item in itemPreviewThumbs"
-                    :key="item.key"
-                    class="lingyun-purchase-order-detail__items-thumb"
-                  >
-                    <lingyun-image
-                      v-if="item.image"
-                      :src="item.image"
-                      mode="aspectFill"
-                      :width="52"
-                      :height="52"
-                      :radius="10"
-                    />
-                    <text v-else class="lingyun-purchase-order-detail__items-thumb-fallback">
-                      {{ firstChar(item.name) }}
-                    </text>
-                  </view>
-                  <text
-                    v-if="itemExtraThumbCount"
-                    class="lingyun-purchase-order-detail__items-thumb-more"
-                  >+{{ itemExtraThumbCount }}</text>
-                </view>
-              </view>
-            </template>
-
-            <template v-else>
-              <view
-                v-for="(item, index) in order.items"
-                :key="item.key"
-                class="lingyun-purchase-order-detail__item"
-                :class="{ 'lingyun-purchase-order-detail__item--divided': index > 0 }"
-                hover-class="lingyun-purchase-order-detail__item--hover"
-                :hover-start-time="20"
-                :hover-stay-time="70"
-                role="button"
-                @click="onItemClick(item, index)"
-              >
-                <view class="lingyun-purchase-order-detail__item-image">
-                  <lingyun-image
-                    v-if="item.image"
-                    :src="item.image"
-                    mode="aspectFill"
-                    :width="72"
-                    :height="72"
-                    :radius="12"
-                  />
-                  <text v-else class="lingyun-purchase-order-detail__item-image-fallback">
-                    {{ firstChar(item.name) }}
-                  </text>
-                </view>
-                <view class="lingyun-purchase-order-detail__item-body">
-                  <view class="lingyun-purchase-order-detail__item-title-row">
-                    <text class="lingyun-purchase-order-detail__item-name">{{ item.name }}</text>
-                  </view>
-                  <text v-if="item.specText" class="lingyun-purchase-order-detail__item-spec">
-                    {{ item.specText }}
-                  </text>
-                  <view class="lingyun-purchase-order-detail__item-bottom">
-                    <view class="lingyun-purchase-order-detail__item-price">
-                      <text class="lingyun-purchase-order-detail__item-currency">{{ currency }}</text>
-                      <text class="lingyun-purchase-order-detail__item-amount">{{ formatAmount(item.price) }}</text>
-                      <text v-if="item.originalPrice" class="lingyun-purchase-order-detail__item-original">
-                        {{ currency }}{{ formatAmount(item.originalPrice) }}
-                      </text>
-                    </view>
-                    <text class="lingyun-purchase-order-detail__item-qty">×{{ item.quantity }}</text>
-                  </view>
-                </view>
-              </view>
-            </template>
-
-            <view
-              v-if="canToggleItems"
-              class="lingyun-purchase-order-detail__items-toggle"
-              hover-class="lingyun-purchase-order-detail__items-toggle--hover"
-              :hover-start-time="20"
-              :hover-stay-time="70"
-              role="button"
-              @click.stop="toggleItems"
-            >
-              <text class="lingyun-purchase-order-detail__items-toggle-text">
-                {{ itemsExpanded ? '收起详情' : '查看详情' }}
-              </text>
-              <lingyun-icon
-                :type="itemsExpanded ? 'up' : 'down'"
-                :size="14"
-                color="primary"
-              />
-            </view>
+          <view class="lingyun-purchase-order-detail__card">
+            <lingyun-fold-list
+              plain
+              :items="order.items"
+              :collapse-after="thumbLimit()"
+              :currency="currency"
+              title-field="name"
+              icon-field="image"
+              subtitle-field="specText"
+              price-field="price"
+              original-price-field="originalPrice"
+              quantity-field="quantity"
+              v-model:expanded="itemsExpanded"
+              @item-click="onFoldItemClick"
+            />
           </view>
         </template>
 
@@ -887,23 +809,6 @@ const displayActions = computed((): LingyunPurchaseOrderDetailAction[] => {
   return DEFAULT_ACTIONS[order.status] || []
 })
 
-const canToggleItems = computed((): boolean => {
-  return (props.order?.items?.length || 0) > 1
-})
-
-const showItemPreview = computed((): boolean => {
-  return canToggleItems.value && !itemsExpanded.value
-})
-
-const itemPreviewThumbs = computed((): LingyunPurchaseOrderDetailItem[] => {
-  return (props.order?.items || []).slice(0, thumbLimit())
-})
-
-const itemExtraThumbCount = computed((): number => {
-  const total = props.order?.items?.length || 0
-  return Math.max(0, total - thumbLimit())
-})
-
 /** 这些进行中状态不显示底部操作栏；待付款例外，保留取消 / 去支付 */
 const isInProgress = computed((): boolean => {
   const status = props.order?.status
@@ -1125,8 +1030,10 @@ function onAction(action: LingyunPurchaseOrderDetailAction): void {
   emit('action', payload)
 }
 
-function toggleItems(): void {
-  itemsExpanded.value = !itemsExpanded.value
+function onFoldItemClick(payload: { index: number; item: Record<string, unknown> }): void {
+  const item = props.order?.items?.[payload.index]
+  if (!props.order || !item) return
+  onItemClick(item, payload.index)
 }
 
 function onItemClick(item: LingyunPurchaseOrderDetailItem, index: number): void {
@@ -1621,187 +1528,7 @@ onBeforeUnmount(() => {
   color: var(--lingyun-label, #{$lingyun-label});
 }
 
-/* ---------- 商品 ---------- */
-
-.lingyun-purchase-order-detail__items {
-  padding: 4px 16px;
-}
-
-.lingyun-purchase-order-detail__items-preview {
-  padding: 10px 0 4px;
-}
-
-.lingyun-purchase-order-detail__items-thumbs {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.lingyun-purchase-order-detail__items-thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 10px;
-  background-color: var(--lingyun-fill-secondary, #{$lingyun-fill-secondary});
-}
-
-.lingyun-purchase-order-detail__items-thumb-fallback {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--lingyun-label-secondary, #{$lingyun-label-secondary});
-}
-
-.lingyun-purchase-order-detail__items-thumb-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 9px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  background-color: var(--lingyun-fill-tertiary, #{$lingyun-fill-tertiary});
-  font-size: 12px;
-  line-height: 28px;
-  font-weight: 600;
-  color: var(--lingyun-label-secondary, #{$lingyun-label-secondary});
-}
-
-.lingyun-purchase-order-detail__items-toggle {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 10px 0 6px;
-  border-top: 0.5px solid var(--lingyun-separator, #{$lingyun-separator});
-}
-
-.lingyun-purchase-order-detail__items-toggle--hover {
-  opacity: 0.7;
-}
-
-.lingyun-purchase-order-detail__items-toggle-text {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--lingyun-primary, #{$lingyun-primary});
-}
-
-.lingyun-purchase-order-detail__item {
-  display: flex;
-  flex-direction: row;
-  gap: 12px;
-  padding: 12px 0;
-}
-
-.lingyun-purchase-order-detail__item--divided {
-  border-top: 0.5px solid var(--lingyun-separator, #{$lingyun-separator});
-}
-
-.lingyun-purchase-order-detail__item--hover {
-  opacity: 0.9;
-}
-
-.lingyun-purchase-order-detail__item-image {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 12px;
-  background-color: var(--lingyun-fill-secondary, #{$lingyun-fill-secondary});
-}
-
-.lingyun-purchase-order-detail__item-image-fallback {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--lingyun-label-secondary, #{$lingyun-label-secondary});
-}
-
-.lingyun-purchase-order-detail__item-body {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.lingyun-purchase-order-detail__item-title-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-
-.lingyun-purchase-order-detail__item-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 21px;
-  font-weight: 500;
-  color: var(--lingyun-label, #{$lingyun-label});
-}
-
-.lingyun-purchase-order-detail__item-spec {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--lingyun-label-secondary, #{$lingyun-label-secondary});
-}
-
-.lingyun-purchase-order-detail__item-bottom {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
-}
-
-.lingyun-purchase-order-detail__item-price {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 2px;
-  min-width: 0;
-}
-
-.lingyun-purchase-order-detail__item-currency {
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--lingyun-label, #{$lingyun-label});
-}
-
-.lingyun-purchase-order-detail__item-amount {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--lingyun-label, #{$lingyun-label});
-}
-
-.lingyun-purchase-order-detail__item-original {
-  margin-left: 6px;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--lingyun-label-tertiary, #{$lingyun-label-tertiary});
-  text-decoration: line-through;
-}
-
-.lingyun-purchase-order-detail__item-qty {
-  flex-shrink: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--lingyun-label-secondary, #{$lingyun-label-secondary});
-}
+/* 商品清单由 lingyun-fold-list 绘制，嵌在分组卡片里 */
 
 /* ---------- 金额 ---------- */
 

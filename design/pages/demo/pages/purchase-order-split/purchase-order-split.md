@@ -6,7 +6,7 @@
 
 - 分栏门槛 **900**：窗口 ≥ 900 左右分栏，窄屏只显示列表。布局由 [`lingyun-split-layout`](../../../../../doc/components/split-layout.md) 提供（≥ `split-at` 分栏、左栏固定 `list-width`、头部量高经 `topSpace` 交给面板），本页只写两栏内容
 - 宽屏布局：左栏固定 **375px**（手机逻辑宽度），右侧详情占满剩余宽度，中间一条 0.5px 缝隙（透明、透出页面底色）；左栏列底色 grouped-secondary（浅色白 / 暗黑 `#1c1c1e`）、右侧详情 grouped-primary，由色差自然形成边线，对齐列表与详情 demo；左右各自内层滚动
-- 复用标准页内容：标准页已拆成「页面壳 + 面板」——`lingyun-purchase-order-list-panel` / `lingyun-purchase-order-detail-panel`。本页左栏放列表面板、右栏放详情面板，页面壳（toolbar / 导航 / 顶部安全区）由本页自己提供，不改标准页行为；左栏列表面板使用 `full` 模式——内容区不留左右留白，卡片收成列表行：通宽、直角、每行上间距 12px、行间 1px 全宽分割线、列表底部 12px，面板不再铺页面底色（列底色由 `lingyun-split-layout` 提供），铺满 375 左栏
+- 复用标准页内容：标准页已拆成「页面壳 + 面板」——`lingyun-purchase-order-list-panel` / `lingyun-purchase-order-detail-panel`。本页左栏放列表面板、右栏放详情面板，页面壳（toolbar / 导航 / 顶部安全区）由本页自己提供，不改标准页行为；左栏列表面板使用 `full` 模式——内容区不留左右留白，卡片收成列表行：通宽、直角。上下间隔 12px，用分组底色画出，避免和白色卡片糊在一起，面板不再铺页面底色（列底色由 `lingyun-split-layout` 提供），铺满 375 左栏
 - 选中态：列表面板传 `selectedKey`（当前详情单的 `order.key || order.number`），选中行用页面底色（`--lingyun-bg-grouped-primary`：浅色 `#f2f2f7` / 暗黑 `#000`）填充，与未选中行（沿用列底色）形成对比，和列表与详情 demo 的选中语义一致；点击卡片切换右侧详情时选中态跟随
 - 统一浮动 toolbar：左栏 `lingyun-split-toolbar`（「订货单」+ 搜索按钮 + 状态分段控件：全部 / 待审核 / 进行中 / 已完成 / 已取消）、右栏（「订货单详情」），两栏均无副标题；展示样式与顶部补偿由该组件统一处理，页面不写 `lingyun-toolbars` / `title-style`
 - 搜索：按订货单号与商品名（含子订货单商品）匹配，搜索由页面过滤后传给列表面板，状态筛选仍交给面板；无结果显示「没有匹配的订货单」，右栏显示「选择左侧订货单查看详情」

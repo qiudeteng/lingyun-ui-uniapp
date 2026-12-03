@@ -1,5 +1,5 @@
 <template>
-  <view v-if="rows.length" class="lingyun-fold-list">
+  <view v-if="rows.length" class="lingyun-fold-list" :class="{ 'lingyun-fold-list--plain': plain }">
     <view v-if="folded" class="lingyun-fold-list__preview">
       <view class="lingyun-fold-list__thumbs">
         <view v-for="row in previewRows" :key="row.key" class="lingyun-fold-list__thumb">
@@ -20,7 +20,13 @@
     </view>
 
     <view v-else class="lingyun-fold-list__rows">
-      <view v-for="(row, index) in rows" :key="row.key" class="lingyun-fold-list__row">
+      <view
+        v-for="(row, index) in rows"
+        :key="row.key"
+        class="lingyun-fold-list__row"
+        hover-class="lingyun-fold-list__row--hover"
+        @click="onRowClick(index)"
+      >
         <view
           v-if="index > 0"
           class="lingyun-fold-list__line"
@@ -91,6 +97,8 @@
       collapseAfter?: number
       /** 能否点「查看详情」展开。关掉后只按 collapseAfter 收起，没有展开按钮 */
       expandable?: boolean
+      /** 不自带卡片底色、圆角和左右外边距，嵌进已有卡片时用 */
+      plain?: boolean
       /** 展开文案 */
       expandText?: string
       /** 收起文案 */
@@ -109,6 +117,7 @@
       currency: '¥',
       collapseAfter: 3,
       expandable: true,
+      plain: false,
       expandText: '查看详情',
       collapseText: '收起详情',
     },
@@ -116,6 +125,7 @@
 
   const emit = defineEmits<{
     'update:expanded': [value: boolean]
+    'item-click': [payload: { index: number; item: Record<string, unknown> }]
   }>()
 
   interface FoldRow {
@@ -222,6 +232,12 @@
     innerOpen.value = next
     emit('update:expanded', next)
   }
+
+  function onRowClick(index: number): void {
+    const item = props.items?.[index]
+    if (!item) return
+    emit('item-click', { index, item })
+  }
 </script>
 
 <style lang="scss">
@@ -230,6 +246,16 @@
     border-radius: 26px;
     overflow: hidden;
     background: var(--lingyun-bg-grouped-secondary, #ffffff);
+  }
+
+  .lingyun-fold-list--plain {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .lingyun-fold-list__row--hover {
+    background: var(--lingyun-fill-tertiary, rgba(120, 120, 128, 0.12));
   }
 
   .lingyun-fold-list__preview {
