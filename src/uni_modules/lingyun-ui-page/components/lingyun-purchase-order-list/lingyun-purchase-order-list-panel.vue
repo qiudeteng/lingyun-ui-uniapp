@@ -470,6 +470,14 @@ onMounted(() => {
   );
 }
 
+/*
+ * 分栏全宽：顶栏是透明玻璃，垫在它后面的占位（含状态栏安全区）要和行间分组灰一致。
+ * 占位是透明时会露出列的白色，顶栏看起来就像一块实心白底。
+ */
+.lingyun-purchase-order-list__content--full .lingyun-purchase-order-list__top-space {
+  background-color: var(--lingyun-bg-grouped-primary, #{$lingyun-bg-grouped-primary});
+}
+
 .lingyun-purchase-order-list__body {
   flex: 1;
   min-height: 0;

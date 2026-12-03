@@ -1,3 +1,5 @@
+## 1.1.24 (2026-12-03)
+- `lingyun-purchase-order-list`：分栏全宽列表顶栏后面的占位（含状态栏安全区）改为分组底色，透明顶栏不再透出白色列底。
 ## 1.1.23 (2026-12-03)
 - `lingyun-purchase-order-detail`：商品清单改用 `lingyun-fold-list`（`plain`）。超过缩略图上限后收起，点商品行仍抛出原来的点击。
 - `lingyun-purchase-order-list`：分栏全宽列表的 12px 间隔改为分组底色，白底上也能看出行距。
