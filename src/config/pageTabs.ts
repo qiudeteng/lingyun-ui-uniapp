@@ -69,6 +69,7 @@ const NAV_META: Record<string, NavMeta> = {
   '/pages/demo/sidebars': { title: 'Sidebar', icon: 'chatboxes-filled', note: '悬浮玻璃侧栏' },
   '/pages/demo/search-bar': { title: 'Search Bar', icon: 'search', note: '搜索栏' },
   '/pages/demo/lists': { title: 'Lists', icon: 'list', note: '分组列表' },
+  '/pages/demo/fold-list': { title: 'Fold List', icon: 'list', note: '超过 3 条收起 · 缩略图 / 明细' },
   '/pages/demo/tables': { title: 'Tables', icon: 'list', note: '分组表格 · 固定列 · 分页' },
   '/pages/demo/grid': { title: 'Grid', icon: 'bars', note: '宫格 · 快捷入口' },
   '/pages/demo/layout': { title: 'Layout', icon: 'bars', note: '24 分栏 · 间隔 · 偏移' },
@@ -229,6 +230,7 @@ const COMPONENT_CHILDREN: LingyunPageTabChild[] = [
   ]),
   group('components-content', '列表与内容', [
     navChild('/pages/demo/lists', '列表'),
+    navChild('/pages/demo/fold-list', '折叠明细'),
     navChild('/pages/demo/sections', '分组卡片'),
     navChild('/pages/demo/accordion', '折叠分组'),
     navChild('/pages/demo/banner', '横幅'),

@@ -76,6 +76,11 @@ export const routes: RouteConfig[] = [
 		meta: { title: 'Lists' }
 	},
 	{
+		path: '/pages/demo/fold-list',
+		name: 'pagesDemoFoldList',
+		meta: { title: 'Fold List' }
+	},
+	{
 		path: '/pages/demo/tables',
 		name: 'pagesDemoTables',
 		meta: { title: 'Tables' }

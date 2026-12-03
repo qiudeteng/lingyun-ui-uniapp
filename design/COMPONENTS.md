@@ -25,6 +25,7 @@
 | ✅ | `lingyun-tabs` | 顶部可滚动 Tabs · underline / pill / sticky | [`TABS.md`](./TABS.md) |
 | ✅ | `lingyun-search-bar` | 搜索栏 | [`SEARCHBARS.md`](./SEARCHBARS.md) |
 | ✅ | `lingyun-list` / `lingyun-list-item` | 分组列表 / 全宽平铺（`plain`）；附属含 toggle / stepper / slider | [`LISTS.md`](./LISTS.md) |
+| ✅ | `lingyun-fold-list` | 数据驱动明细。超过 3 条收成缩略图，展开后看价格和数量 | [`FOLD_LIST.md`](./FOLD_LIST.md) |
 | ✅ | `lingyun-group-header` | 分组标题 · Nested / Prominent / Extra Prominent | [`LISTS.md`](./LISTS.md) |
 | ✅ | `lingyun-table` | 分组表格；固定列、吸顶表头、排序、筛选、分页、多选、分组收起 | [`TABLES.md`](./TABLES.md) |
 | ✅ | `lingyun-table-filter` / `lingyun-table-filter-form` | 内部组件：表格列的排序 / 筛选面板与表单，由 `lingyun-table` 打开，不单独对外 | [`TABLES.md`](./TABLES.md) |

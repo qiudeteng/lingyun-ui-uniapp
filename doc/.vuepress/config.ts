@@ -249,6 +249,7 @@ const componentSidebar = [
     children: [
       { text: '列表', link: '/components/list.html' },
       { text: '列表行', link: '/components/list-item.html' },
+      { text: '折叠明细', link: '/components/fold-list.html' },
       { text: '分组标题', link: '/components/group-header.html' },
       { text: '分组卡片', link: '/components/section.html' },
       { text: '折叠分组', link: '/components/accordion.html' },

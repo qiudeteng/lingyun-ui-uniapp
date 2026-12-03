@@ -99,6 +99,13 @@
 			}
 		},
 		{
+			"path": "pages/demo/fold-list",
+			"style": {
+				"navigationBarTitleText": "Fold List",
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path": "pages/demo/tables",
 			"style": {
 				"navigationBarTitleText": "Tables",

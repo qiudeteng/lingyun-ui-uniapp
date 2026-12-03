@@ -45,6 +45,7 @@ const DEMO: Record<string, string> = {
   'data-picker': '/pages/demo/pickers',
   list: '/pages/demo/lists',
   'list-item': '/pages/demo/lists',
+  'fold-list': '/pages/demo/fold-list',
   section: '/pages/demo/sections',
   table: '/pages/demo/tables',
   'swipe-action': '/pages/demo/swipe-actions',

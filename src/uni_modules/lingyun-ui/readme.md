@@ -1,6 +1,6 @@
 # 凌云UI
 
-凌云UI 组件库（`uni_modules` 单包多组件）。当前版本 **1.0.85**，变更见 [`changelog.md`](./changelog.md)。
+凌云UI 组件库（`uni_modules` 单包多组件）。当前版本 **1.0.86**，变更见 [`changelog.md`](./changelog.md)。
 
 📖 [使用手册](https://lingyun.xinyicanyin.com/)（组件用法、属性、示例；右侧手机框实时预览）
 
@@ -165,7 +165,7 @@ configureLingyunUpload({ getAuthorization: () => formatToken(getToken()) })
 
 ```
 lingyun-ui/
-├── package.json          # 1.0.85
+├── package.json          # 1.0.86
 ├── readme.md
 ├── changelog.md
 ├── index.ts              # app.use(lingyunUi)
@@ -398,6 +398,17 @@ lingyun-ui/
 <lingyun-list plain>
   <lingyun-list-item title="Title" note="Subtitle" />
 </lingyun-list>
+
+<!-- 超过 3 条收成缩略图，展开后看价格和数量。字段名按数据映射 -->
+<lingyun-fold-list
+  :items="cakes"
+  title-field="name"
+  icon-field="cover"
+  subtitle-field="spec"
+  price-field="salePrice"
+  original-price-field="listPrice"
+  quantity-field="count"
+/>
 
 <lingyun-swipe-action>
   <lingyun-swipe-action-item

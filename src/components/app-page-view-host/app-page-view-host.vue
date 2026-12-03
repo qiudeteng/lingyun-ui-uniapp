@@ -31,6 +31,7 @@
   <sidebars-page v-else-if="currentPath === 'pages/demo/sidebars'" />
   <search-bar-page v-else-if="currentPath === 'pages/demo/search-bar'" />
   <lists-page v-else-if="currentPath === 'pages/demo/lists'" />
+  <fold-list-page v-else-if="currentPath === 'pages/demo/fold-list'" />
   <tables-page v-else-if="currentPath === 'pages/demo/tables'" />
   <grid-page v-else-if="currentPath === 'pages/demo/grid'" />
   <layout-page v-else-if="currentPath === 'pages/demo/layout'" />
@@ -142,6 +143,7 @@ import TabbarsPage from '@/pages/demo/tabbars.vue'
 import SidebarsPage from '@/pages/demo/sidebars.vue'
 import SearchBarPage from '@/pages/demo/search-bar.vue'
 import ListsPage from '@/pages/demo/lists.vue'
+import FoldListPage from '@/pages/demo/fold-list.vue'
 import TablesPage from '@/pages/demo/tables.vue'
 import GridPage from '@/pages/demo/grid.vue'
 import LayoutPage from '@/pages/demo/layout.vue'
