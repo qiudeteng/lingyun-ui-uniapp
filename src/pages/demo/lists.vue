@@ -129,6 +129,24 @@
       </lingyun-list>
 
       <lingyun-list
+        header="多行副标题"
+        header-type="nested"
+        footer="note 传字符串数组，一行一条"
+      >
+        <lingyun-list-item
+          title="订单备注"
+          :note="['加急配送', '不要葱']"
+          accessory="disclosure"
+          @click="tap('订单备注')"
+        />
+        <lingyun-list-item
+          title="配送说明"
+          :note="['工作日 9:00–18:00', '放前台即可', '到了打电话']"
+          detail="详情"
+        />
+      </lingyun-list>
+
+      <lingyun-list
         header="Header"
         header-type="nested"
         footer="Footer"
