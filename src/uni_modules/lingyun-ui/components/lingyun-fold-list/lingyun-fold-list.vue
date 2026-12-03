@@ -59,6 +59,7 @@
 
     <view
       v-if="canExpand"
+      :id="toggleId"
       class="lingyun-fold-list__toggle"
       hover-class="lingyun-fold-list__toggle--hover"
       @click="onToggle"
@@ -67,11 +68,35 @@
       <text class="lingyun-fold-list__toggle-text">{{ open ? collapseText : expandText }}</text>
       <lingyun-icon :type="open ? 'up' : 'down'" :size="14" color="primary" />
     </view>
+
+    <!-- #ifdef MP-WEIXIN -->
+    <root-portal>
+    <!-- #endif -->
+    <!-- #ifndef MP-WEIXIN -->
+    <teleport to="body">
+    <!-- #endif -->
+      <view
+        v-if="showFloat"
+        class="lingyun-fold-list__float"
+        :class="themeClass"
+        hover-class="lingyun-fold-list__float--hover"
+        @click="onToggle"
+      >
+        <text class="lingyun-fold-list__float-text">{{ collapseText }}</text>
+        <lingyun-icon type="up" :size="14" color="primary" />
+      </view>
+    <!-- #ifndef MP-WEIXIN -->
+    </teleport>
+    <!-- #endif -->
+    <!-- #ifdef MP-WEIXIN -->
+    </root-portal>
+    <!-- #endif -->
   </view>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import { useLingyunTheme } from '../../utils/theme'
 
   defineOptions({ name: 'LingyunFoldList' })
 
@@ -238,9 +263,166 @@
     if (!item) return
     emit('item-click', { index, item })
   }
+
+  const instance = getCurrentInstance()
+  const toggleId = `lingyun-fold-toggle-${instance?.uid ?? 0}`
+  /** 底部收起按钮是否在滚动区域里。先当作在，量完再决定要不要悬浮 */
+  const toggleInView = ref(true)
+  const showFloat = computed(() => canExpand.value && open.value && !toggleInView.value)
+  const themeClass = computed(() => {
+    try {
+      return useLingyunTheme().rootClass || 'theme-light'
+    } catch {
+      return 'theme-light'
+    }
+  })
+
+  interface NodeRect {
+    top?: number
+    bottom?: number
+    left?: number
+    width?: number
+    height?: number
+  }
+
+  let listening = false
+  let timer: ReturnType<typeof setInterval> | null = null
+
+  function applyVisibility(top: number, bottom: number, width: number, portTop: number, portBottom: number): void {
+    if (width <= 0) {
+      toggleInView.value = true
+      return
+    }
+    toggleInView.value = bottom > portTop + 0.5 && top < portBottom - 0.5
+  }
+
+  function portOf(el: Element): { top: number; bottom: number } {
+    let node: Element | null = el.parentElement
+    while (node && node !== document.body && node !== document.documentElement) {
+      const oy = window.getComputedStyle(node).overflowY
+      if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+        const rect = node.getBoundingClientRect()
+        return { top: rect.top, bottom: rect.bottom }
+      }
+      node = node.parentElement
+    }
+    return { top: 0, bottom: window.innerHeight }
+  }
+
+  function measureDom(): void {
+    const el = document.getElementById(toggleId)
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const port = portOf(el)
+    applyVisibility(rect.top, rect.bottom, rect.width, port.top, port.bottom)
+  }
+
+  function pickPort(box: NodeRect, list: NodeRect[]): { top: number; bottom: number } {
+    const center = (box.left ?? 0) + (box.width ?? 0) / 2
+    let best: NodeRect | null = null
+    list.forEach((item) => {
+      if (!item?.width) return
+      const left = item.left ?? 0
+      const right = left + item.width
+      if (center < left || center > right) return
+      if (!best || item.width < (best.width ?? 0)) best = item
+    })
+    if (!best) {
+      const info = uni.getWindowInfo()
+      return { top: 0, bottom: info.windowHeight || 0 }
+    }
+    const top = best.top ?? 0
+    return { top, bottom: top + (best.height ?? 0) }
+  }
+
+  function measureQuery(): void {
+    const proxy = instance?.proxy
+    if (!proxy) return
+    uni
+      .createSelectorQuery()
+      .in(proxy as never)
+      .select(`#${toggleId}`)
+      .boundingClientRect()
+      .exec((res) => {
+        const box = (res && res[0]) as NodeRect | null
+        if (!box?.width) {
+          toggleInView.value = true
+          return
+        }
+        uni
+          .createSelectorQuery()
+          .selectAll('scroll-view')
+          .boundingClientRect()
+          .exec((nodes) => {
+            const raw = nodes && nodes[0]
+            const list = (Array.isArray(raw) ? raw : raw ? [raw] : []) as NodeRect[]
+            const port = pickPort(box, list)
+            applyVisibility(box.top ?? 0, box.bottom ?? 0, box.width ?? 0, port.top, port.bottom)
+          })
+      })
+  }
+
+  function measure(): void {
+    if (typeof document !== 'undefined') {
+      measureDom()
+      return
+    }
+    measureQuery()
+  }
+
+  function startWatch(): void {
+    measure()
+    if (typeof document !== 'undefined') {
+      if (!listening) {
+        window.addEventListener('scroll', measure, { passive: true, capture: true })
+        window.addEventListener('resize', measure)
+        listening = true
+      }
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => measure())
+      return
+    }
+    if (timer != null) return
+    timer = setInterval(() => measure(), 120)
+  }
+
+  function stopWatch(): void {
+    if (listening && typeof window !== 'undefined') {
+      window.removeEventListener('scroll', measure, true)
+      window.removeEventListener('resize', measure)
+      listening = false
+    }
+    if (timer != null) {
+      clearInterval(timer)
+      timer = null
+    }
+  }
+
+  function syncWatch(): void {
+    if (!(canExpand.value && open.value)) {
+      stopWatch()
+      toggleInView.value = true
+      return
+    }
+    startWatch()
+  }
+
+  watch([canExpand, open, rows], () => {
+    void nextTick(() => syncWatch())
+  })
+
+  onMounted(() => {
+    void nextTick(() => syncWatch())
+  })
+
+  onBeforeUnmount(() => {
+    stopWatch()
+  })
 </script>
 
 <style lang="scss">
+  @import '../../styles/variables.scss';
+  @import '../../styles/setting/_glass.scss';
+
   .lingyun-fold-list {
     margin: 0 16px;
     border-radius: 26px;
@@ -416,5 +598,34 @@
     font-weight: 400;
     line-height: 20px;
     color: var(--lingyun-primary, #0088ff);
+  }
+
+  .lingyun-fold-list__float {
+    position: fixed;
+    z-index: 80;
+    right: calc(12px + env(safe-area-inset-right));
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 14px;
+    @include lingyun-glass-control;
+  }
+
+  .lingyun-fold-list__float-text {
+    margin-right: 4px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--lingyun-primary, #0088ff);
+    white-space: nowrap;
+  }
+
+  .lingyun-fold-list__float--hover {
+    box-shadow:
+      var(--lingyun-glass-control-lens, #{$lingyun-glass-control-lens}),
+      0 0 0 0.5px var(--lingyun-glass-control-ring, #{$lingyun-glass-control-ring}),
+      0 8px 20px rgba(0, 0, 0, 0.16);
   }
 </style>
