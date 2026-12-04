@@ -105,23 +105,36 @@ function scheduleAutoClose(): void {
   }, d)
 }
 
+function paintThen(fn: () => void): void {
+  /*
+   * 微信逻辑层的 requestAnimationFrame 可能存在但从不回调。
+   * 自动关闭如果排在它后面，提示会一直停在最上层。
+   */
+  // #ifdef MP
+  setTimeout(fn, 16)
+  // #endif
+  // #ifndef MP
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(fn))
+  } else {
+    setTimeout(fn, 16)
+  }
+  // #endif
+}
+
 function openAnim(): void {
   clearTimers()
   mounted.value = true
   phase.value = 'enter'
+  scheduleAutoClose()
   nextTick(() => {
-    const kick = () => {
+    paintThen(() => {
       enterTimer.value = setTimeout(() => {
+        if (phase.value !== 'enter') return
         phase.value = 'open'
         enterTimer.value = null
-        scheduleAutoClose()
       }, ENTER_KICK_MS)
-    }
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => requestAnimationFrame(kick))
-    } else {
-      kick()
-    }
+    })
   })
 }
 

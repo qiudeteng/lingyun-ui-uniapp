@@ -393,7 +393,8 @@ const _unsubMpOverlay = ref<null | (() => void)>(null)
 const _mpOverlayToken = ref(0)
 const _mpLastShotTimer = ref(0)
 const _resizeHandler = ref<any>(null)
-const _tooltipActive = ref(false)
+/* 不能叫 _tooltipActive：H5/App 的 renderjs data 同名，写它会打到这份只读绑定上 */
+const _mpTooltipActive = ref(false)
 const _pageTouchHandler = ref<any>(null)
 
 cid.value = String(props.canvasId || '').trim() || createChartCanvasId()
@@ -442,8 +443,8 @@ function emitMsg(msg: any): void {
 }
 
 function hideTooltip(): void {
-  if (!_tooltipActive.value) return
-  _tooltipActive.value = false
+  if (!_mpTooltipActive.value) return
+  _mpTooltipActive.value = false
   const chartInstance = cfu.instance[cid.value]
   if (chartInstance && typeof chartInstance.hideToolTip === 'function') {
     chartInstance.hideToolTip()
@@ -740,7 +741,7 @@ function _showTooltip(e: any): void {
       }
     });
   }
-  _tooltipActive.value = true
+  _mpTooltipActive.value = true
 }
 
 function _emitLegendAction(e: any, point: { x: number; y: number }): boolean {
